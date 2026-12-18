@@ -36,4 +36,13 @@ enum AuditAction: string
     case LinkUsed = 'link.used';
     case GuestApproved = 'guest.approved';
     case GuestDenied = 'guest.denied';
+    case ScheduleCreated = 'schedule.created';
+    case ScheduleUpdated = 'schedule.updated';
+    case ScheduleDeleted = 'schedule.deleted';
+    case SessionCancelled = 'session.cancelled';
+    case SessionRestored = 'session.restored';
+    case HolidayAdded = 'holiday.added';
+    case HolidayRemoved = 'holiday.removed';
+    case AbsenceAdded = 'absence.added';
+    case AbsenceRemoved = 'absence.removed';
 }

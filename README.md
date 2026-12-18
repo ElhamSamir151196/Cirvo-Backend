@@ -62,7 +62,10 @@ php artisan migrate --seed   # tables + roles/permissions matrix
 php artisan cirvo:super-admin   # create the first platform admin (prompts for phone, name, password)
 php artisan serve            # http://localhost:8000
 php artisan queue:work       # background jobs (SMS, uploads, reports)
+php artisan schedule:work    # runs the daily tasks locally (e.g. schedules:generate)
 ```
+
+In production one cron entry runs the scheduler: `* * * * * php artisan schedule:run`.
 
 With `SMS_DRIVER=log` (default) no SMS is sent: codes are written to `storage/logs/laravel.log`
 and visible in Telescope → Jobs / Logs.
@@ -376,6 +379,47 @@ the link at once, turns away waiting guests and ends the sessions of guests alre
 Rate limits: link previews 30/min per IP; guest joins 10/min per IP and 60/min per link; passwordless
 sign-in 10/min per IP; creating links 60/hour per admin.
 
+## Schedules, sessions & exceptions (Phase 4)
+
+SRS §5.1 and §5.3. A **schedule** is a rule: who is expected (members and/or whole teams), on which
+weekdays (or one date for a one-off / extra session), from–to in local time, and the attendance policy
+(grace period, minimum attendance %, allowed break minutes). Grace and minimum attendance default to the
+organization's attendance settings.
+
+**Sessions** are generated from the rules — one row per occurrence (`scheduled_sessions`):
+
+- Local date + local time in the schedule's timezone are converted to **UTC**, so daylight-saving
+  changes are respected (tested with Europe/London). Clients get both UTC (`starts_at`) and local
+  (`date`, `start_time`, `end_time`) values.
+- Every session stores a **policy snapshot** (`policy`). Editing a schedule regenerates only the sessions
+  that **haven't started**: started and past sessions keep their times, policy and expected members, so
+  historical reports use the rules that applied at the time.
+- Sessions exist 8 weeks ahead; `schedules:generate` (daily at 00:15) keeps the window filled, and the
+  calendar generates further weeks when asked (up to a year ahead).
+- A session alone never marks anyone present — attendance comes from presence events (Phase 5).
+
+**Exceptions:** holidays remove the day's upcoming sessions for everyone (and bring them back when
+removed); approved absences / leave mark a member as `excused` for the sessions in the range (also ones
+generated later); one session can be cancelled (with a reason) or restored before it starts.
+
+Every change (schedule created / updated with a before → after diff / deleted, session cancelled /
+restored, holiday, absence) is written to the audit log with who did it and when.
+
+| Endpoint | Permission | Notes |
+|---|---|---|
+| `GET /api/v1/schedules` | schedules.manage | Rules with participants (`users`, `teams`) and room |
+| `POST /api/v1/schedules` · `PUT /api/v1/schedules/{id}` | schedules.manage | `title`, `kind` (`recurring`/`one_off`), `days` (0 = Sunday … 6 = Saturday), `start_time`, `end_time` (`HH:MM`, same day), `starts_on`, `ends_on?`, `timezone?`, `grace_minutes?`, `minimum_attendance_percent?`, `break_minutes?`, `color?`, `room_id?`, `user_ids[]`, `team_ids[]` |
+| `DELETE /api/v1/schedules/{id}` | schedules.manage | Removes upcoming sessions; past ones stay |
+| `GET /api/v1/schedules/calendar?from=&to=&audience=` | schedules.manage | Sessions between two local dates (max 62 days), `audience` = `everyone`/`mentors`/`students`; `meta.holidays` |
+| `POST /api/v1/sessions/{id}/cancel` · `/restore` | schedules.manage | Upcoming sessions only (`reason?`) |
+| `GET·POST /api/v1/holidays` · `DELETE /api/v1/holidays/{id}` | schedules.manage | `date`, `name` |
+| `GET·POST /api/v1/absences` · `DELETE /api/v1/absences/{id}` | schedules.manage | `user_id`, `type` (`leave`/`sick`/`absence`), `starts_on`, `ends_on`, `reason?` |
+| `GET /api/v1/my/sessions?from=&to=` | schedules.view_own | The signed-in member's sessions with `excused`; `meta.holidays` |
+
+| Error `code` | HTTP | When |
+|---|---|---|
+| `session_already_started` | 409 | Cancelling / restoring a session that has started |
+
 ## Multi-tenancy
 
 - Every tenant-owned table has an `organization_id` and its model uses `BelongsToOrganization`.
@@ -408,4 +452,5 @@ CI (`.github/workflows/ci.yml`) runs Pint and Pest against PostgreSQL on every p
 | 0 — Foundation (architecture, envelope, i18n, tenancy, filters, slugs, UUIDs, tests, CI) | ✅ Done |
 | 1 — Auth & tenancy (register company, phone login, OTP reset, sessions, roles, company review) | ✅ Done |
 | 2 — Members & organization (members, SMS invitations, teams, preferences, audit log) | ✅ Done |
-| 3 — Workspaces, rooms, map config, access links (private / guest / passwordless) | ✅ Done — awaiting review |
+| 3 — Workspaces, rooms, map config, access links (private / guest / passwordless) | ✅ Done |
+| 4 — Schedules (rules, generated sessions, holidays, absences, policy snapshots) | ✅ Done — awaiting review |

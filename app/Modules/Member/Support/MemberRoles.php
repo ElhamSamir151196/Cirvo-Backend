@@ -36,6 +36,24 @@ final class MemberRoles
             ->all();
     }
 
+    /**
+     * Ids of the users who have one role in one organization.
+     *
+     * @return array<int, string>
+     */
+    public function userIdsWithRole(string $organizationId, OrganizationRole $role): array
+    {
+        $userKey = 'mhr.'.config('permission.column_names.model_morph_key');
+
+        return DB::table(config('permission.table_names.model_has_roles').' as mhr')
+            ->join(config('permission.table_names.roles').' as r', 'r.id', '=', 'mhr.'.(config('permission.column_names.role_pivot_key') ?? 'role_id'))
+            ->where('mhr.'.config('permission.column_names.team_foreign_key'), $organizationId)
+            ->where('mhr.model_type', (new User)->getMorphClass())
+            ->where('r.name', $role->value)
+            ->pluck($userKey)
+            ->all();
+    }
+
     public function of(User $user, string $organizationId): ?OrganizationRole
     {
         $role = $this->forUsers($organizationId, [$user->id])[$user->id] ?? null;
