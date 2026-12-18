@@ -85,6 +85,9 @@ return [
     /*
     | Languages the API can answer in (chosen per request from Accept-Language).
     */
+    // Web app base URL, used in links sent by SMS (invitations).
+    'frontend_url' => rtrim((string) env('FRONTEND_URL', 'http://localhost:5173'), '/'),
+
     'supported_locales' => ['en', 'ar'],
 
     /*

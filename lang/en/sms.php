@@ -6,4 +6,6 @@ return [
     'password_changed' => 'Your Cirvo password was just changed. If this wasn\'t you, contact your administrator.',
     'organization_approved' => ':name is approved on Cirvo. You can sign in now.',
     'organization_rejected' => ':name\'s registration on Cirvo wasn\'t approved. Contact support for details.',
+    'invitation' => ':inviter invited you to join :organization on Cirvo as :role. Accept: :url',
+    'roles' => ['admin' => 'an admin', 'mentor' => 'a mentor', 'student' => 'a student'],
 ];

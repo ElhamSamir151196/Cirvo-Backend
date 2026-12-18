@@ -28,9 +28,49 @@ return [
         'rejected' => 'تم رفض الشركة.',
     ],
 
+    'members' => [
+        'updated' => 'تم تحديث بيانات العضو.',
+        'removed' => 'تمت إزالة العضو من المؤسسة.',
+        'suspended' => 'تم إيقاف العضو. لن يتمكن من دخول هذه المؤسسة حتى يُعاد تفعيله.',
+        'reactivated' => 'تمت إعادة تفعيل العضو.',
+        'sessions_revoked' => 'تم تسجيل خروج العضو من جميع الأجهزة.',
+        'cannot_manage_self' => 'لا يمكنك تعديل عضويتك بنفسك. اطلب ذلك من مسؤول آخر.',
+        'cannot_manage_owner' => 'لا يمكن تعديل أو إزالة مالك المؤسسة.',
+        'invitations_sent' => '{0} لم يتم إرسال أي دعوة.|{1} تم إرسال دعوة واحدة.|[2,*] تم إرسال :count دعوات.',
+        'invitation_resent' => 'تم إرسال الدعوة مرة أخرى.',
+        'invitation_revoked' => 'تم إلغاء الدعوة. الرابط لم يعد يعمل.',
+        'invitation_accepted' => 'أهلًا بك في :name!',
+        'invitation_invalid' => 'رابط الدعوة غير صالح أو انتهت صلاحيته. اطلب من المسؤول إرسال دعوة جديدة.',
+        'invitation_not_pending' => 'يمكن إعادة إرسال أو إلغاء الدعوات المعلّقة فقط.',
+        'invitation_resend_too_soon' => 'انتظر دقيقة قبل إرسال هذه الدعوة مرة أخرى.',
+        'already_member' => 'رقم الهاتف هذا مسجل بالفعل كعضو في هذه المؤسسة.',
+        'skip_reasons' => [
+            'already_member' => 'عضو بالفعل',
+            'duplicate' => 'مكرر في القائمة',
+        ],
+    ],
+
+    'teams' => [
+        'created' => 'تم إنشاء الفريق.',
+        'updated' => 'تم تحديث الفريق.',
+        'deleted' => 'تم حذف الفريق. أعضاؤه الآن بدون فريق.',
+    ],
+
+    'settings' => [
+        'updated' => 'تم حفظ التفضيلات.',
+    ],
+
     'attributes' => [
         'company_name' => 'اسم الشركة',
         'expected_students' => 'عدد الطلاب',
+        'phones' => 'أرقام الهواتف',
+        'phone_line' => 'رقم الهاتف',
+        'role' => 'الدور',
+        'team_id' => 'الفريق',
+        'timezone' => 'المنطقة الزمنية',
+        'attendance.grace_period_minutes' => 'فترة السماح',
+        'attendance.heartbeat_interval_seconds' => 'فترة نبض الاتصال',
+        'attendance.minimum_attendance_percent' => 'الحد الأدنى للحضور',
         'accept_terms' => 'الشروط وسياسة الخصوصية',
     ],
 

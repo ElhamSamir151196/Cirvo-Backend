@@ -1,8 +1,10 @@
 <?php
 
+use App\Modules\Organization\Http\Middleware\ResolveOrganization;
 use App\Shared\Exceptions\ApiExceptionRenderer;
 use App\Shared\Http\Middleware\ForceJsonResponse;
 use App\Shared\Http\Middleware\SetLocale;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -21,6 +23,14 @@ return Application::configure(basePath: dirname(__DIR__))
             ForceJsonResponse::class,
             SetLocale::class,
         ]);
+
+        // The tenant must be known right after authentication: before route-model binding
+        // (tenant-scoped models resolve inside the organization) and before `can:` checks
+        // (roles/permissions are per organization).
+        $middleware->appendToPriorityList(
+            AuthenticatesRequests::class,
+            ResolveOrganization::class,
+        );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

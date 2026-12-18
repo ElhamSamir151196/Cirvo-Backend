@@ -126,7 +126,8 @@ Route (/api/v1/...)
 | Strategy | Attendance / lateness policy per organization |
 | Pipeline | `QueryFilters` runs each requested filter as a pipeline stage |
 | Chain of Responsibility | Middleware stack |
-| Observer | Events & listeners (e.g. member invited → send SMS, attendance adjusted → audit log) |
+| Observer | Events & listeners (e.g. attendance events → recalculation) |
+| Policy | `MemberPolicy` — who may change a membership |
 | State | Enums with allowed transitions (recording upload, subscription, attendance status) |
 | Global Scope | `BelongsToOrganization` → automatic tenant isolation |
 
@@ -263,6 +264,54 @@ the header is optional. Responses: `organization_required` (400), `organization_
 implementing `SmsGateway` + one `create{Name}Driver()` method in `SmsManager`. SMS are sent from a
 queued job with 3 retries.
 
+## Members, invitations, teams, settings & audit log (Phase 2)
+
+All endpoints below are tenant routes (`auth:sanctum` + `organization`) unless marked public.
+
+| Method & path | Permission | What |
+|---|---|---|
+| `GET /api/v1/members` | members.view | Members table. Filters `filter[role]`, `filter[team]` (slug or `none`), `filter[status]`, `filter[search]` (name/phone); `sort=name\|-joined_at\|last_login_at`; `meta.counts` = header/tab counters |
+| `GET /api/v1/members/{id}` | members.view | One member (`id` = membership id) |
+| `PATCH /api/v1/members/{id}` | members.manage | `role` and/or `team_id` (`null` removes the team) |
+| `POST /api/v1/members/{id}/suspend` · `/reactivate` | members.manage | Suspended members can't enter this organization; optional `reason` |
+| `DELETE /api/v1/members/{id}` | members.manage | Removes the membership (the account stays, it may belong elsewhere) |
+| `DELETE /api/v1/members/{id}/sessions` | members.manage | "Revoke sessions": signs the person out on all devices |
+| `GET /api/v1/teams` · `POST` · `PATCH /teams/{slug}` · `DELETE /teams/{slug}` | view / manage | Teams (unique name per organization; deleting keeps members, team becomes empty) |
+| `GET /api/v1/invitations` | members.manage | "Pending invites" tab; `status` is `expired` when the link timed out |
+| `POST /api/v1/invitations` | members.manage | `phones[]` (max 50, any format), `role`, `team_id?` → `invited[]` + `skipped[]` (`already_member`, `duplicate`) |
+| `POST /api/v1/invitations/{id}/resend` | members.manage | New link + new 7-day window; once a minute |
+| `DELETE /api/v1/invitations/{id}` | members.manage | Revoke; the link stops working |
+| `GET /api/v1/invitation-links/{token}` | public | Preview: organization, role, masked phone, `has_account` |
+| `POST /api/v1/invitation-links/{token}/accept` | public | New phone: `name`, `password`, `password_confirmation`. Existing account: its `password`. Returns the login payload |
+| `GET /api/v1/organization/settings` · `PATCH` | settings.manage | Preferences: `name`, `timezone`, `locale`, `attendance.*`, `preferences.*` (send only what changes) |
+| `GET /api/v1/audit-logs` | audit.view | Newest first; `filter[action]`, `filter[actor_id]`, `filter[subject_id]`, `filter[date_from\|date_to]` |
+
+**Invitation flow.** The SMS holds `{FRONTEND_URL}/invite/{token}`. The token is 48 random characters;
+only its SHA-256 hash is stored. A new invitation or a resend for the same number makes older links
+stop working. Accepting with a new phone creates the account (phone marked verified, the SMS proves
+ownership); an existing account must type its password, then gets one more membership — one phone
+is one account across the platform.
+
+**Protection rules** (`MemberPolicy`): nobody changes their own membership, and the organization owner
+can't be changed, suspended or removed, so every organization keeps an admin. Denials return 403 with
+`code` `cannot_manage_self` / `cannot_manage_owner`.
+
+**Audit log.** `AuditLogger::record()` is called by every Action inside the same DB transaction as the
+change. Rows are append-only (the model refuses updates and deletes), keep the actor's name as it was,
+and store `before` / `after` of only the values that changed. Clients translate `action`
+(e.g. `member.role_changed`).
+
+| Error `code` | HTTP | When |
+|---|---|---|
+| `invitation_invalid` | 410 | Link unknown, expired, revoked or already used |
+| `already_member` | 409 | Accepting an invitation to an organization you're already in |
+| `invitation_not_pending` | 409 | Resend / revoke an invitation that isn't pending |
+| `invitation_resend_too_soon` | 429 | Resend within 60 s |
+| `cannot_manage_self` · `cannot_manage_owner` | 403 | See protection rules |
+
+Rate limits: invitation previews 30/min per IP; accepting 10/min per IP and 10/hour per link;
+sending invitations 30 requests/hour per admin.
+
 ## Multi-tenancy
 
 - Every tenant-owned table has an `organization_id` and its model uses `BelongsToOrganization`.
@@ -293,4 +342,5 @@ CI (`.github/workflows/ci.yml`) runs Pint and Pest against PostgreSQL on every p
 | Phase | Status |
 |---|---|
 | 0 — Foundation (architecture, envelope, i18n, tenancy, filters, slugs, UUIDs, tests, CI) | ✅ Done |
-| 1 — Auth & tenancy (register company, phone login, OTP reset, sessions, roles, company review) | 🔄 Backend done — frontend in progress |
+| 1 — Auth & tenancy (register company, phone login, OTP reset, sessions, roles, company review) | ✅ Done |
+| 2 — Members & organization (members, SMS invitations, teams, preferences, audit log) | 🔄 Backend done — frontend in progress |

@@ -56,3 +56,17 @@ function memberOf(
 
     return $user;
 }
+
+/**
+ * An active organization whose owner is its admin (like a company right after approval).
+ *
+ * @return array{0: Organization, 1: User}
+ */
+function ownedOrganization(array $attributes = []): array
+{
+    $organization = Organization::factory()->create($attributes);
+    $owner = memberOf($organization, OrganizationRole::Admin);
+    $organization->forceFill(['owner_id' => $owner->id])->save();
+
+    return [$organization, $owner];
+}

@@ -35,4 +35,16 @@ final class PhoneNumber
             return null;
         }
     }
+
+    /** "+201001234567" → "+20•••••••4567": enough for a person to recognize their own number. */
+    public static function mask(string $e164): string
+    {
+        $length = strlen($e164);
+
+        if ($length <= 7) {
+            return $e164;
+        }
+
+        return substr($e164, 0, 3).str_repeat('•', $length - 7).substr($e164, -4);
+    }
 }

@@ -28,9 +28,49 @@ return [
         'rejected' => 'The company was rejected.',
     ],
 
+    'members' => [
+        'updated' => 'Member updated.',
+        'removed' => 'Member removed from the organization.',
+        'suspended' => 'Member suspended. They can\'t enter this organization until reactivated.',
+        'reactivated' => 'Member reactivated.',
+        'sessions_revoked' => 'The member was signed out on all devices.',
+        'cannot_manage_self' => 'You can\'t change your own membership. Ask another admin.',
+        'cannot_manage_owner' => 'The organization owner can\'t be changed or removed.',
+        'invitations_sent' => '{0} No invitations were sent.|{1} 1 invitation sent.|[2,*] :count invitations sent.',
+        'invitation_resent' => 'Invitation sent again.',
+        'invitation_revoked' => 'Invitation revoked. The link no longer works.',
+        'invitation_accepted' => 'Welcome to :name!',
+        'invitation_invalid' => 'This invitation link is invalid or has expired. Ask your admin to send a new one.',
+        'invitation_not_pending' => 'Only pending invitations can be resent or revoked.',
+        'invitation_resend_too_soon' => 'Please wait a minute before sending this invitation again.',
+        'already_member' => 'This phone number already belongs to a member of this organization.',
+        'skip_reasons' => [
+            'already_member' => 'Already a member',
+            'duplicate' => 'Repeated in the list',
+        ],
+    ],
+
+    'teams' => [
+        'created' => 'Team created.',
+        'updated' => 'Team updated.',
+        'deleted' => 'Team deleted. Its members are now without a team.',
+    ],
+
+    'settings' => [
+        'updated' => 'Preferences saved.',
+    ],
+
     'attributes' => [
         'company_name' => 'company name',
         'expected_students' => 'number of students',
+        'phones' => 'phone numbers',
+        'phone_line' => 'phone number',
+        'role' => 'role',
+        'team_id' => 'team',
+        'timezone' => 'time zone',
+        'attendance.grace_period_minutes' => 'grace period',
+        'attendance.heartbeat_interval_seconds' => 'heartbeat interval',
+        'attendance.minimum_attendance_percent' => 'minimum attendance',
         'accept_terms' => 'terms and privacy policy',
     ],
 

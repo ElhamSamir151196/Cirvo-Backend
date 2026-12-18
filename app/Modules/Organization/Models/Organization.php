@@ -76,7 +76,7 @@ class Organization extends Model
     {
         return $this->belongsToMany(User::class, 'organization_members')
             ->using(OrganizationMember::class)
-            ->withPivot(['id', 'status', 'joined_at'])
+            ->withPivot(['id', 'team_id', 'status', 'joined_at'])
             ->withTimestamps();
     }
 

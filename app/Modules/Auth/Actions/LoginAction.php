@@ -2,13 +2,13 @@
 
 namespace App\Modules\Auth\Actions;
 
-use App\Models\PersonalAccessToken;
 use App\Models\User;
 use App\Modules\Auth\DTOs\IssuedToken;
 use App\Modules\Auth\DTOs\LoginData;
 use App\Modules\Auth\Exceptions\AccountSuspended;
 use App\Modules\Auth\Exceptions\InvalidCredentials;
 use App\Modules\Auth\Exceptions\OrganizationNotActive;
+use App\Modules\Auth\Services\AccessTokenIssuer;
 use App\Modules\Organization\Enums\OrganizationStatus;
 use App\Modules\Organization\Models\OrganizationMember;
 use Illuminate\Contracts\Hashing\Hasher;
@@ -27,7 +27,10 @@ final class LoginAction
 {
     private const DUMMY_HASH = '$2y$12$iCnpBHGvSS7BNelyVivXOOogPQCgx5hmeWTnBAWuoNlWfFY/tFzDq';
 
-    public function __construct(private readonly Hasher $hasher) {}
+    public function __construct(
+        private readonly Hasher $hasher,
+        private readonly AccessTokenIssuer $tokens,
+    ) {}
 
     public function execute(LoginData $data): IssuedToken
     {
@@ -51,19 +54,7 @@ final class LoginAction
             $this->ensureHasAccessibleOrganization($user);
         }
 
-        $expiresAt = now()->addDays((int) config('auth.token_ttl_days', 30));
-        $newToken = $user->createToken($data->deviceName, ['*'], $expiresAt);
-
-        /** @var PersonalAccessToken $accessToken */
-        $accessToken = $newToken->accessToken;
-        $accessToken->forceFill([
-            'ip_address' => $data->ipAddress,
-            'user_agent' => $data->userAgent !== null ? mb_substr($data->userAgent, 0, 500) : null,
-        ])->save();
-
-        $user->forceFill(['last_login_at' => now()])->save();
-
-        return new IssuedToken($user, $newToken->plainTextToken, $accessToken);
+        return $this->tokens->issue($user, $data->deviceName, $data->ipAddress, $data->userAgent);
     }
 
     /**

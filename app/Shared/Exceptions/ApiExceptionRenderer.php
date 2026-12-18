@@ -39,9 +39,7 @@ final class ApiExceptionRenderer
                 __('api.errors.unauthenticated'), 'unauthenticated', 401
             ),
             $e instanceof AuthorizationException,
-            $e instanceof AccessDeniedHttpException => ApiResponse::error(
-                __('api.errors.forbidden'), 'forbidden', 403
-            ),
+            $e instanceof AccessDeniedHttpException => $this->forbidden($e),
             $e instanceof ModelNotFoundException,
             $e instanceof NotFoundHttpException => ApiResponse::error(
                 __('api.errors.not_found'), 'not_found', 404
@@ -68,5 +66,24 @@ final class ApiExceptionRenderer
         $response->headers->set('Content-Language', $locale);
 
         return $response;
+    }
+
+    /**
+     * 403. A policy may explain the denial: Response::deny(__('...'), 'machine_code').
+     * Its message and code are passed through; otherwise the generic "forbidden" is used.
+     */
+    private function forbidden(Throwable $e): JsonResponse
+    {
+        $authorization = $e instanceof AuthorizationException ? $e : $e->getPrevious();
+        $message = __('api.errors.forbidden');
+        $code = 'forbidden';
+
+        if ($authorization instanceof AuthorizationException) {
+            $custom = $authorization->getMessage();
+            $message = $custom !== '' && $custom !== 'This action is unauthorized.' ? $custom : $message;
+            $code = is_string($authorization->getCode()) && $authorization->getCode() !== '' ? $authorization->getCode() : $code;
+        }
+
+        return ApiResponse::error($message, $code, 403);
     }
 }
