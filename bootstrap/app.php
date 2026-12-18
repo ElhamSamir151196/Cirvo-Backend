@@ -17,6 +17,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
         // API routes live inside each module: app/Modules/{Name}/Routes/api.php (mounted at /api/v1)
     )
+    // Realtime (Reverb): private channels authorize like the API, with the bearer token and the tenant header.
+    ->withBroadcasting(__DIR__.'/../routes/channels.php', ['prefix' => 'api/v1', 'middleware' => ['api', 'auth:sanctum', 'organization']])
     ->withMiddleware(function (Middleware $middleware): void {
         // Order matters (Chain of Responsibility): force JSON first, then pick the language.
         $middleware->api(prepend: [

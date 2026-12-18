@@ -11,6 +11,7 @@ enum Permission: string
 {
     case OfficeEnter = 'office.enter';
     case MessagesSend = 'messages.send';
+    case MessagesManage = 'messages.manage';
 
     case MembersView = 'members.view';
     case MembersManage = 'members.manage';

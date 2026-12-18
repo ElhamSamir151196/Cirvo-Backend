@@ -63,7 +63,10 @@ php artisan cirvo:super-admin   # create the first platform admin (prompts for p
 php artisan serve            # http://localhost:8000
 php artisan queue:work       # background jobs (SMS, uploads, reports)
 php artisan schedule:work    # runs scheduled tasks locally (schedules:generate, attendance:recalculate, reports:send)
+php artisan reverb:start     # realtime messages on ws://localhost:8080 (needs BROADCAST_CONNECTION=reverb and REVERB_* in .env)
 ```
+
+After pulling a phase that adds permissions, sync the roles matrix: `php artisan db:seed --class=RolesAndPermissionsSeeder`.
 
 In production one cron entry runs the scheduler: `* * * * * php artisan schedule:run`.
 
@@ -511,6 +514,54 @@ removing a schedule is audited. With `MAIL_MAILER=log` the emails are written to
 
 Attendance records now also carry `left_early_minutes` and `verification_ends_at`.
 
+## Messages (Phase 7)
+
+SRS FR-VO-08: channels and direct messages inside one organization.
+
+**Who reads what** (`Messaging/Services/ConversationAccess`):
+
+- **Channels** have an *audience* (`everyone`, `mentors` or `students`) and optionally a *team*. `#Frontend` for
+  everyone in the Frontend team, or `#Mentors` for mentors only, follow members' roles and teams automatically;
+  nobody is added by hand. Admins (`messages.manage`) read every channel and create, rename or archive them.
+- **`#general`** is created the first time anyone opens messages. It stays open to everyone and can't be archived.
+- **Direct messages** connect exactly two active members. There is one conversation per pair (`direct_key`),
+  and no one else can read it, admins included.
+- A conversation someone can't read answers **404**, so it isn't revealed. Archived channels are hidden but kept.
+
+**Ordering and unread.** Each message takes its conversation's next `seq`. The conversation row is locked
+while sending, so two senders never share a number. Read state is the member's `last_read_seq`, and unread
+means other people's messages after it. In a channel a member has never opened, messages sent before they
+joined the organization don't count. Sending marks the conversation read for the sender. A `client_id`
+makes retries from flaky mobile networks safe: the same id returns the stored message instead of a copy.
+
+**Editing.** Authors may edit for 15 minutes and delete their messages any time. Moderators
+(`messages.manage`) may delete anyone's message, which writes an audit entry with the removed text
+(first 200 characters). A deleted message stays in the thread as `deleted: true` with no body. Sending is
+limited to 30 messages a minute per member.
+
+**Realtime (Laravel Reverb, Pusher protocol).** Clients authorize private channels at
+`POST /api/v1/broadcasting/auth` with their bearer token and `X-Organization` header.
+
+| Channel | Event | Payload |
+|---|---|---|
+| `private-conversations.{conversationId}` | `message.sent`, `message.updated` (edit / delete) | `{ message }` as the API returns it |
+| `private-users.{userId}` | `conversation.started` (someone wrote to you first) | `{ conversation_id }` |
+
+Broadcasts are queued (`queue:work`) and sent after the database commit. With `BROADCAST_CONNECTION=log`,
+nothing is pushed: clients keep working by polling `GET /messages/unread` and the open conversation.
+
+| Endpoint | Permission | Notes |
+|---|---|---|
+| `GET /api/v1/messages/conversations` | messages.send | Channels, then direct messages, each with `unread_count`, `last_seq`, `last_read_seq`; `meta.unread_total` |
+| `GET /api/v1/messages/unread` | messages.send | `{ unread_total }` for the sidebar badge |
+| `GET /api/v1/messages/people?search=` | messages.send | Members to write to: id, name, role, team (no contact details) |
+| `POST /api/v1/messages/direct` | messages.send | `{ user_id }`: finds or opens the direct conversation |
+| `GET /api/v1/messages/conversations/{id}/messages?before=&limit=` | messages.send | Oldest → newest, paged backwards by `seq`; `meta.has_more` |
+| `POST /api/v1/messages/conversations/{id}/messages` | messages.send | `{ body, client_id? }`: 201, or 200 for a repeated `client_id` |
+| `POST /api/v1/messages/conversations/{id}/read` | messages.send | `{ seq? }`: marks read (default: everything) |
+| `PATCH /api/v1/messages/{id}` / `DELETE` | messages.send | Edit (author, 15 min) / delete (author or `messages.manage`) |
+| `POST /api/v1/messages/channels`, `PATCH` / `DELETE …/channels/{id}` | messages.manage | `name`, `description`, `audience`, `team` (slug); delete = archive |
+
 ## Multi-tenancy
 
 - Every tenant-owned table has an `organization_id` and its model uses `BelongsToOrganization`.
@@ -546,4 +597,5 @@ CI (`.github/workflows/ci.yml`) runs Pint and Pest against PostgreSQL on every p
 | 3 — Workspaces, rooms, map config, access links (private / guest / passwordless) | ✅ Done |
 | 4 — Schedules (rules, generated sessions, holidays, absences, policy snapshots) | ✅ Done |
 | 5 — Attendance (presence events, heartbeat policy, calculation, corrections, edit requests, CSV) | ✅ Done |
-| 6 — Dashboards & reports (overview, my day, period reports, CSV, scheduled emails, delivery log) | ✅ Done — awaiting review |
+| 6 — Dashboards & reports (overview, my day, period reports, CSV, scheduled emails, delivery log) | ✅ Done |
+| 7 — Messages (channels by audience and team, direct messages, unread counts, Reverb broadcasting) | ✅ Done — awaiting review |

@@ -131,7 +131,24 @@ return [
         'mail_footer' => 'Connected time is time connected to the office, not a measure of productive work. The attached CSV has one line per member.',
     ],
 
+    'messaging' => [
+        'channel_created' => 'Channel created.',
+        'channel_updated' => 'Channel updated.',
+        'channel_archived' => 'Channel archived.',
+        'deleted' => 'Message deleted.',
+        'not_editable' => 'You can only edit your own message, within 15 minutes of sending it.',
+        'not_deletable' => 'You can only delete your own messages.',
+        'default_locked' => 'The general channel is for everyone and can\'t be archived or limited.',
+        'recipient_unavailable' => 'Choose another active member of the organization.',
+    ],
+
     'attributes' => [
+        'body' => 'message',
+        'client_id' => 'client id',
+        'seq' => 'message number',
+        'before' => 'before',
+        'limit' => 'limit',
+        'search' => 'search',
         'period' => 'period',
         'frequency' => 'frequency',
         'recipients' => 'recipients',
