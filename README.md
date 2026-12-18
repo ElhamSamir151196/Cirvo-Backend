@@ -58,10 +58,14 @@ Put the same password in `.env` → `DB_PASSWORD`.
 ### 2. Migrate and run
 
 ```bash
-php artisan migrate
+php artisan migrate --seed   # tables + roles/permissions matrix
+php artisan cirvo:super-admin   # create the first platform admin (prompts for phone, name, password)
 php artisan serve            # http://localhost:8000
 php artisan queue:work       # background jobs (SMS, uploads, reports)
 ```
+
+With `SMS_DRIVER=log` (default) no SMS is sent: codes are written to `storage/logs/laravel.log`
+and visible in Telescope → Jobs / Logs.
 
 Useful URLs (local):
 
@@ -187,6 +191,78 @@ Only filters and sort fields declared by each endpoint are applied; others are i
 - All timestamps are **UTC ISO-8601**; the organization's timezone is returned for display.
 - Phone numbers are stored in **E.164** (`+201001234567`) and are unique across the whole platform.
 
+## Authentication & organizations
+
+### Endpoints
+
+| Method & path | Auth | What |
+|---|---|---|
+| `POST /api/v1/auth/register-company` | — | Company + admin account, company starts `pending` |
+| `POST /api/v1/auth/login` | — | Phone + password → Bearer token (one per device) |
+| `POST /api/v1/auth/password/forgot` | — | Sends a 4-digit SMS code; returns `resend_in` seconds |
+| `POST /api/v1/auth/password/reset` | — | Code + new password; signs out every device by default |
+| `GET /api/v1/auth/me` | token | User + memberships (role & permissions per organization) |
+| `POST /api/v1/auth/logout` | token | Signs out this device |
+| `GET /api/v1/auth/sessions` | token | Signed-in devices (`is_current` marks this one) |
+| `DELETE /api/v1/auth/sessions/{id}` | token | Signs out one device |
+| `DELETE /api/v1/auth/sessions` | token | Signs out every other device |
+| `GET /api/v1/platform/organizations` | super admin | Review queue (`filter[status]=pending`, `filter[search]`) |
+| `POST /api/v1/platform/organizations/{slug}/approve` | super admin | Approve; the owner gets an SMS |
+| `POST /api/v1/platform/organizations/{slug}/reject` | super admin | Reject with `reason`; the owner gets an SMS |
+
+Phone numbers can be sent as `+201001234567`, `01001234567` or `+20 100 123 4567` (optional `country_code`, default `EG`);
+the API always stores and returns E.164.
+
+### Sign-in error codes (for web and mobile)
+
+| `code` | HTTP | Meaning / screen |
+|---|---|---|
+| `invalid_credentials` | 422 | Wrong phone or password (same answer for unknown phones) |
+| `organization_pending` | 403 | "{company} is still waiting for admin approval" |
+| `organization_rejected` | 403 | "{company}'s registration wasn't approved" |
+| `organization_suspended` | 403 | Company suspended by the platform |
+| `account_suspended` | 403 | User or membership suspended |
+| `invalid_otp` | 422 | Code wrong, expired, already used or burned |
+| `too_many_requests` | 429 | Rate limit hit |
+
+The company status is only revealed **after** a correct password.
+
+### Security rules
+
+- Passwords: bcrypt; min 8 characters. Unknown phones are checked against a dummy hash (same response time).
+- Rate limits: login 5/min per phone + 30/min per IP; reset codes 10/day per phone, one per 60 s;
+  code checks 10/min per IP.
+- OTP: only an HMAC is stored; 10-minute expiry; single use; burned after 5 wrong tries; a new code cancels the old one.
+- Forgot-password answers identically whether the phone exists or not.
+
+### Roles & permissions
+
+Roles are **global Spatie roles assigned per organization** (teams mode, team = `organization_id`),
+so the same person can be `admin` in one company and `student` in another.
+The matrix lives in code — `Modules/Organization/Enums/OrganizationRole::permissions()` — and
+`RolesAndPermissionsSeeder` syncs it (idempotent).
+
+| Role | Permissions |
+|---|---|
+| admin | all |
+| mentor | office.enter, messages.send, schedules.view_own, attendance.view_own, attendance.view_students, reports.view, recordings.create, recordings.view |
+| student | office.enter, messages.send, schedules.view_own, attendance.view_own, recordings.view |
+
+Platform super admins are a flag on the user (`is_super_admin`), not an organization role, and have
+**no** access to customer organizations' data.
+
+### Choosing the organization of a request
+
+Tenant routes use `->middleware(['auth:sanctum', 'organization'])`. Clients send
+`X-Organization: {organization id or slug}`; when the user belongs to exactly one active organization
+the header is optional. Responses: `organization_required` (400), `organization_access_denied` (403).
+
+### SMS provider
+
+`SMS_DRIVER=log | sms_misr | vonage` in `.env` — nothing else changes. A new provider = one class
+implementing `SmsGateway` + one `create{Name}Driver()` method in `SmsManager`. SMS are sent from a
+queued job with 3 retries.
+
 ## Multi-tenancy
 
 - Every tenant-owned table has an `organization_id` and its model uses `BelongsToOrganization`.
@@ -208,6 +284,7 @@ vendor/bin/pint                 # fix code style
 | `tests/Unit` | Pure classes (DTOs, calculators) |
 | `tests/Feature/Shared` | Response/error envelope, tenancy isolation, slugs, filters, UUID keys |
 | `tests/Feature/{Module}` | Endpoints per module, including cross-tenant access tests |
+| `tests/Feature/Integrations` | SMS providers against faked HTTP (no real SMS is ever sent) |
 
 CI (`.github/workflows/ci.yml`) runs Pint and Pest against PostgreSQL on every push to `main`.
 
@@ -215,5 +292,5 @@ CI (`.github/workflows/ci.yml`) runs Pint and Pest against PostgreSQL on every p
 
 | Phase | Status |
 |---|---|
-| 0 — Foundation (architecture, envelope, i18n, tenancy, filters, slugs, UUIDs, tests, CI) | ✅ Done — awaiting review |
-| 1 — Auth & tenancy (register company, phone login, OTP reset, roles) | ⏳ Next |
+| 0 — Foundation (architecture, envelope, i18n, tenancy, filters, slugs, UUIDs, tests, CI) | ✅ Done |
+| 1 — Auth & tenancy (register company, phone login, OTP reset, sessions, roles, company review) | 🔄 Backend done — frontend in progress |

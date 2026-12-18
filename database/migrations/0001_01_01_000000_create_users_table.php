@@ -19,6 +19,9 @@ return new class extends Migration
             $table->string('password');
             $table->string('locale', 5)->default('en');
             $table->string('status', 20)->default('active')->index();
+            // Platform operator (Cirvo team). Not an organization role: never mass-assignable.
+            $table->boolean('is_super_admin')->default(false);
+            $table->timestamp('last_login_at')->nullable();
             $table->rememberToken();
             $table->timestamps();
         });

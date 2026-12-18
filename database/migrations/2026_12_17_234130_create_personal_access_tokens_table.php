@@ -14,10 +14,13 @@ return new class extends Migration
         Schema::create('personal_access_tokens', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->uuidMorphs('tokenable');
+            // Device / client label shown in "active sessions" (e.g. "Chrome on Windows", "iPhone 15").
             $table->text('name');
             $table->string('token', 64)->unique();
             $table->text('abilities')->nullable();
             $table->timestamp('last_used_at')->nullable();
+            $table->string('ip_address', 45)->nullable();
+            $table->text('user_agent')->nullable();
             $table->timestamp('expires_at')->nullable()->index();
             $table->timestamps();
         });

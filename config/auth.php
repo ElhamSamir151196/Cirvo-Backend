@@ -114,4 +114,31 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | API access tokens (Sanctum) — one token per signed-in device
+    |--------------------------------------------------------------------------
+    */
+
+    'token_ttl_days' => (int) env('AUTH_TOKEN_TTL_DAYS', 30),
+
+    /*
+    |--------------------------------------------------------------------------
+    | One-time codes sent by SMS (password reset)
+    |--------------------------------------------------------------------------
+    |
+    | length            digits in the code (the design shows 4 boxes)
+    | ttl_minutes       a code expires after this
+    | max_attempts      wrong guesses allowed per code before it is burned
+    | resend_seconds    cooldown before another code can be requested for the same phone
+    |
+    */
+
+    'otp' => [
+        'length' => (int) env('OTP_LENGTH', 4),
+        'ttl_minutes' => (int) env('OTP_TTL_MINUTES', 10),
+        'max_attempts' => (int) env('OTP_MAX_ATTEMPTS', 5),
+        'resend_seconds' => (int) env('OTP_RESEND_SECONDS', 60),
+    ],
+
 ];
