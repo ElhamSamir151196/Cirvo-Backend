@@ -64,6 +64,7 @@ php artisan serve            # http://localhost:8000
 php artisan queue:work       # background jobs (SMS, uploads, reports)
 php artisan schedule:work    # runs scheduled tasks locally (schedules:generate, attendance:recalculate, reports:send)
 php artisan reverb:start     # realtime messages on ws://localhost:8080 (needs BROADCAST_CONNECTION=reverb and REVERB_* in .env)
+# Virtual office: run the world server (Cirvo-World repo) with the same WORLD_TICKET_SECRET / WORLD_SERVICE_KEY
 ```
 
 After pulling a phase that adds permissions, sync the roles matrix: `php artisan db:seed --class=RolesAndPermissionsSeeder`.
@@ -562,6 +563,52 @@ nothing is pushed: clients keep working by polling `GET /messages/unread` and th
 | `PATCH /api/v1/messages/{id}` / `DELETE` | messages.send | Edit (author, 15 min) / delete (author or `messages.manage`) |
 | `POST /api/v1/messages/channels`, `PATCH` / `DELETE …/channels/{id}` | messages.manage | `name`, `description`, `audience`, `team` (slug); delete = archive |
 
+## Virtual office world (Phase 8)
+
+SRS FR-VO-01, 02, 03, 06 and §13.4. Movement and presence run in a separate **world server**
+(Node.js + WebSockets, repository **Cirvo-World**); this API gives it the map, says who may enter what,
+and receives the presence it observes. Avatar movement never goes through Laravel (SRS §11).
+
+**The office map** (`Modules/World`). Every workspace has a walkable model that web, mobile and the world
+server share: size in tiles, `collision` rows (`#` blocked, `.` floor), rooms with their tile `area`,
+furniture and a `spawn` tile, plus a `version` that changes whenever any of it changes.
+
+- **Generated** (default): until someone uploads a map, `OfficeLayout` builds an office from the
+  workspace's rooms. Rooms line up on both sides of a hallway, each with a two-tile door onto it, and
+  furniture by room type: desks in open rooms, a table in meeting rooms, sofas in the lobby. More than 12
+  rooms add another hallway below. The same rooms always give the same office, so every client agrees.
+- **Uploaded** (Tiled): `PUT /workspaces/{slug}/map` (Phase 3) with tile data as plain arrays (Tiled
+  "CSV" layer format). A tile layer named `collision` (or `walls`) marks blocked tiles, an object named
+  `spawn` marks the arrival point, and rooms appear where their `area` is set.
+
+**Who may enter.** `RoomAccess` (Phase 3) answers once per member: admins every room, everyone the
+public rooms, private rooms only their listed members. The apps get it as `can_enter`; the world server
+gets the same list **inside the signed ticket**, and refuses any step into another room.
+
+**Tickets.** `POST /workspaces/{slug}/world/ticket` returns `{ ticket, expires_at, url }`. The ticket is
+a JWT (HS256, `WORLD_TICKET_SECRET`) valid for **60 seconds and one connection**. It carries the user, name,
+role, organization, workspace and the enterable room ids. Without a configured secret the API answers
+`503 world_unavailable` instead of failing.
+
+**Presence → attendance.** The world server reports `joined`, server-confirmed `heartbeat` (only
+connections that answer its pings, at the organization's heartbeat interval), `left` and `idle_started` /
+`idle_ended` in batches to `POST /internal/world/presence`. They are stored by `RecordPresenceAction`
+(Phase 5) with the **server's clock**, source `world`, one `connection_id` per WebSocket. Each event's
+`event_id` makes retries safe. Signals for people who are no longer active members are ignored. Being
+in the office is now what feeds attendance, the dashboards and "Present now".
+
+| Endpoint | Auth | Notes |
+|---|---|---|
+| `GET /api/v1/workspaces/{slug}/world` | `office.enter` | The office model with `can_enter` per room |
+| `POST /api/v1/workspaces/{slug}/world/ticket` | `office.enter` | One-time ticket + world server `url`; 20 per minute |
+| `GET /api/v1/internal/world/workspaces/{id}` | service key | Model + organization + `heartbeat_interval_seconds` (world server only) |
+| `POST /api/v1/internal/world/presence` | service key | `{ events: [{ event_id, user_id, organization_id, connection_id, type }] }`, up to 500 |
+
+Configuration (`config/services.php`, `.env`): `WORLD_URL` (what clients connect to, default
+`ws://localhost:8090`), `WORLD_TICKET_SECRET` and `WORLD_SERVICE_KEY`. Generate each with
+`php -r "echo bin2hex(random_bytes(32));"` and give the world server the same two values. The WebSocket
+protocol for web and mobile is documented in the Cirvo-World README.
+
 ## Multi-tenancy
 
 - Every tenant-owned table has an `organization_id` and its model uses `BelongsToOrganization`.
@@ -598,4 +645,5 @@ CI (`.github/workflows/ci.yml`) runs Pint and Pest against PostgreSQL on every p
 | 4 — Schedules (rules, generated sessions, holidays, absences, policy snapshots) | ✅ Done |
 | 5 — Attendance (presence events, heartbeat policy, calculation, corrections, edit requests, CSV) | ✅ Done |
 | 6 — Dashboards & reports (overview, my day, period reports, CSV, scheduled emails, delivery log) | ✅ Done |
-| 7 — Messages (channels by audience and team, direct messages, unread counts, Reverb broadcasting) | ✅ Done — awaiting review |
+| 7 — Messages (channels by audience and team, direct messages, unread counts, Reverb broadcasting) | ✅ Done |
+| 8 — Virtual office world (generated / Tiled office map, room access, signed world tickets, world server presence → attendance) | ✅ Done — awaiting review |

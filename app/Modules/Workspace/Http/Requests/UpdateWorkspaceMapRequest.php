@@ -30,6 +30,8 @@ final class UpdateWorkspaceMapRequest extends FormRequest
             'map.layers' => ['required', 'array', 'min:1', 'max:30'],
             'map.layers.*.name' => ['required', 'string', 'max:60'],
             'map.layers.*.type' => ['required', 'in:tilelayer,objectgroup,imagelayer,group'],
+            // Tile data as a plain array (Tiled: "Tile Layer Format" = CSV). The `collision` layer is read from it.
+            'map.layers.*.data' => ['sometimes', 'array'],
             'map.tilesets' => ['sometimes', 'array', 'max:20'],
         ];
     }

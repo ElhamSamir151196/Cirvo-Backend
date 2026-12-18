@@ -131,6 +131,10 @@ return [
         'mail_footer' => 'Connected time is time connected to the office, not a measure of productive work. The attached CSV has one line per member.',
     ],
 
+    'world' => [
+        'unavailable' => 'The virtual office server is not configured yet.',
+    ],
+
     'messaging' => [
         'channel_created' => 'Channel created.',
         'channel_updated' => 'Channel updated.',
