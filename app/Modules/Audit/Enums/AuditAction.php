@@ -45,4 +45,8 @@ enum AuditAction: string
     case HolidayRemoved = 'holiday.removed';
     case AbsenceAdded = 'absence.added';
     case AbsenceRemoved = 'absence.removed';
+    case AttendanceAdjusted = 'attendance.adjusted';
+    case CorrectionRequested = 'attendance.correction_requested';
+    case CorrectionApproved = 'attendance.correction_approved';
+    case CorrectionRejected = 'attendance.correction_rejected';
 }

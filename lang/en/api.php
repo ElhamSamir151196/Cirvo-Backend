@@ -107,7 +107,26 @@ return [
         'signed_in' => 'Signed in.',
     ],
 
+    'attendance' => [
+        'adjusted' => 'Attendance corrected. The change and its reason were logged.',
+        'nothing_to_change' => 'Change the status, the first join or the connected time.',
+        'requested' => 'Edit request sent to the admins.',
+        'request_pending' => 'An edit request for this record is already waiting.',
+        'request_decided' => 'This request was already decided.',
+        'approved' => 'Request approved and applied.',
+        'rejected' => 'Request rejected.',
+        'resolved_by_adjustment' => 'Resolved by a direct correction.',
+    ],
+
     'attributes' => [
+        'connection_id' => 'connection',
+        'event_id' => 'event id',
+        'client_time' => 'client time',
+        'status' => 'status',
+        'first_join' => 'first join',
+        'connected_minutes' => 'connected minutes',
+        'month' => 'month',
+        'team' => 'team',
         'name' => 'name',
         'description' => 'description',
         'map' => 'map',

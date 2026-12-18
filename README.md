@@ -62,7 +62,7 @@ php artisan migrate --seed   # tables + roles/permissions matrix
 php artisan cirvo:super-admin   # create the first platform admin (prompts for phone, name, password)
 php artisan serve            # http://localhost:8000
 php artisan queue:work       # background jobs (SMS, uploads, reports)
-php artisan schedule:work    # runs the daily tasks locally (e.g. schedules:generate)
+php artisan schedule:work    # runs scheduled tasks locally (schedules:generate, attendance:recalculate)
 ```
 
 In production one cron entry runs the scheduler: `* * * * * php artisan schedule:run`.
@@ -420,6 +420,61 @@ restored, holiday, absence) is written to the audit log with who did it and when
 |---|---|---|
 | `session_already_started` | 409 | Cancelling / restoring a session that has started |
 
+## Attendance (Phase 5)
+
+SRS §5.2–5.4 and §13.1. Attendance is **calculated from presence events**, never from the schedule
+alone and never from client clocks.
+
+**Presence events** (`attendance_events`): the web / mobile app sends `joined` when the office opens,
+`heartbeat` every `heartbeat_interval_seconds` (organization setting, 30 s by default), `left` when it
+closes, and `break_started` / `break_ended`, `idle_started` / `idle_ended`. Each tab or device has its
+own `connection_id`. The **server's time** is stored (`occurred_at`); the client's time is kept for
+diagnostics only, and a retried signal with the same `event_id` is stored once. Disconnects and
+reconnects are not sent by clients: the server derives them from missing heartbeats.
+
+**Calculation** (`AttendanceCalculator`, pure and idempotent) for each expected member of a session:
+
+1. Per connection, signals no more than 2 × heartbeat + 10 s apart form one connected stretch; a longer
+   silence is a **disconnect**. Time counts only up to the last signal (confirmed time).
+2. Stretches of all tabs / devices are merged, so **two tabs or a reconnect never count twice**.
+3. First join (up to an hour early counts), **raw lateness** = max(0, first join − start) and
+   **counted lateness** = max(0, raw − grace). Example: 18:00 start, 10 min grace → 18:07 is *on time*
+   (0 counted), 18:15 is *late* with 5 min counted.
+4. Connected, break and idle minutes are reported separately (idle is not subtracted: connected time
+   is not a measure of productive work).
+5. Status: `excused` (approved absence) › `absent` › `partial` (connected + allowed breaks under the
+   minimum %) › `late` › `on_time`. Before a session and its **15-minute verification window** end, a
+   member who hasn't joined is `scheduled` — never absent — and nothing is final (`final: false`).
+   Four or more disconnects, or a mentor's edit request, put a record in `pending_review`.
+
+Records (`attendance_records`) are recalculated when a member joins / leaves / takes a break, when a
+day is opened, and every 5 minutes by `attendance:recalculate`, which also finalizes them.
+
+**Corrections** need `attendance.adjust` and a **reason**. They are stored as overrides (they win over
+every later recalculation), as an adjustment row with before / after values, as a `manual_adjustment`
+event and in the audit log. Mentors can't correct: they send an **edit request** with a reason, which an
+admin approves (the correction is applied) or rejects. Every step is audited.
+
+| Endpoint | Permission | Notes |
+|---|---|---|
+| `POST /api/v1/attendance/presence` | office.enter | `type`, `connection_id`, `source?` (`web`/`mobile`), `event_id?` (uuid), `client_time?`; returns `received_at` and `heartbeat_interval_seconds`. Rate-limited to 60 / minute per user |
+| `GET /api/v1/attendance?date=&team=&role=&status=` | attendance.adjust | Every member on one local date (default today); `meta.counts` per status |
+| `GET /api/v1/attendance/export?date=&team=&role=&status=` | reports.export | Same day as CSV (local times, minutes) |
+| `GET /api/v1/attendance/records/{id}` | attendance.adjust | One record with its corrections |
+| `POST /api/v1/attendance/records/{id}/adjust` | attendance.adjust | `reason` + any of `status`, `first_join` (`HH:MM` local or null), `connected_minutes` |
+| `GET /api/v1/attendance/correction-requests` | attendance.adjust | Pending edit requests |
+| `POST /api/v1/attendance/correction-requests/{id}/approve` · `/reject` | attendance.adjust | `status?` (approve) · `reason?` (reject note) |
+| `GET /api/v1/attendance/students?date=` | attendance.view_students | Students of the sessions you're part of; `meta.counts` (expected, present, late, absent, average connected) |
+| `POST /api/v1/attendance/records/{id}/correction-requests` | attendance.view_students | `reason`, `status?` — your sessions' students only |
+| `GET /api/v1/my/attendance?month=YYYY-MM` | attendance.view_own | `summary` (punctuality rate, attended, average lateness, connected minutes), `days` (status per day), `sessions`; `meta.previous` for the trend |
+
+Statuses: `scheduled`, `on_time`, `late`, `absent`, `partial`, `excused`, `pending_review`.
+
+| Error `code` | HTTP | When |
+|---|---|---|
+| `correction_already_pending` | 409 | An edit request for the record is already waiting |
+| `correction_not_pending` | 409 | Approving / rejecting a request that was already decided |
+
 ## Multi-tenancy
 
 - Every tenant-owned table has an `organization_id` and its model uses `BelongsToOrganization`.
@@ -453,4 +508,5 @@ CI (`.github/workflows/ci.yml`) runs Pint and Pest against PostgreSQL on every p
 | 1 — Auth & tenancy (register company, phone login, OTP reset, sessions, roles, company review) | ✅ Done |
 | 2 — Members & organization (members, SMS invitations, teams, preferences, audit log) | ✅ Done |
 | 3 — Workspaces, rooms, map config, access links (private / guest / passwordless) | ✅ Done |
-| 4 — Schedules (rules, generated sessions, holidays, absences, policy snapshots) | ✅ Done — awaiting review |
+| 4 — Schedules (rules, generated sessions, holidays, absences, policy snapshots) | ✅ Done |
+| 5 — Attendance (presence events, heartbeat policy, calculation, corrections, edit requests, CSV) | ✅ Done — awaiting review |
