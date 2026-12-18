@@ -14,6 +14,20 @@ final class SetLocale
 {
     public function handle(Request $request, Closure $next): Response
     {
+        $locale = self::apply($request);
+
+        $response = $next($request);
+        $response->headers->set('Content-Language', $locale);
+
+        return $response;
+    }
+
+    /**
+     * Resolve and set the locale for a request. Also used by the exception renderer,
+     * because errors such as 404 happen before any route middleware runs.
+     */
+    public static function apply(Request $request): string
+    {
         /** @var array<int, string> $supported */
         $supported = config('app.supported_locales', ['en']);
 
@@ -21,9 +35,6 @@ final class SetLocale
 
         app()->setLocale($locale);
 
-        $response = $next($request);
-        $response->headers->set('Content-Language', $locale);
-
-        return $response;
+        return $locale;
     }
 }

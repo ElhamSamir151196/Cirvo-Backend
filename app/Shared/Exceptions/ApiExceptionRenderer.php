@@ -2,6 +2,7 @@
 
 namespace App\Shared\Exceptions;
 
+use App\Shared\Http\Middleware\SetLocale;
 use App\Shared\Http\Responses\ApiResponse;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
@@ -28,7 +29,9 @@ final class ApiExceptionRenderer
             return null; // let Laravel handle non-API routes normally
         }
 
-        return match (true) {
+        $locale = SetLocale::apply($request);
+
+        $response = match (true) {
             $e instanceof ValidationException => ApiResponse::error(
                 __('api.errors.validation'), 'validation_error', 422, $e->errors()
             ),
@@ -61,5 +64,9 @@ final class ApiExceptionRenderer
                 config('app.debug') ? $e->getMessage() : __('api.errors.server'), 'server_error', 500
             ),
         };
+
+        $response->headers->set('Content-Language', $locale);
+
+        return $response;
     }
 }
