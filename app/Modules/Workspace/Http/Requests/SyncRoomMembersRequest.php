@@ -20,7 +20,7 @@ final class SyncRoomMembersRequest extends FormRequest
         return [
             'user_ids' => ['present', 'array', 'max:500'],
             'user_ids.*' => [
-                'uuid', 'distinct',
+                'bail', 'uuid', 'distinct',
                 Rule::exists('organization_members', 'user_id')->where('organization_id', app(TenantContext::class)->id()),
             ],
         ];

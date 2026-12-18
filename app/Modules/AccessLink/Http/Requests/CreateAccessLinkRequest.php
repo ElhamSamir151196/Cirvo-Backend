@@ -33,9 +33,9 @@ final class CreateAccessLinkRequest extends FormRequest
         return [
             'type' => ['required', Rule::enum(AccessLinkType::class)],
             'name' => ['nullable', 'string', 'max:120'],
-            'workspace_id' => ['required', 'uuid', Rule::exists('workspaces', 'id')->where('organization_id', $organizationId)],
+            'workspace_id' => ['bail', 'required', 'uuid', Rule::exists('workspaces', 'id')->where('organization_id', $organizationId)],
             'room_id' => [
-                $type === AccessLinkType::Guest ? 'required' : 'nullable', 'uuid',
+                'bail', $type === AccessLinkType::Guest ? 'required' : 'nullable', 'uuid',
                 Rule::exists('rooms', 'id')
                     ->where('organization_id', $organizationId)
                     ->where('workspace_id', (string) $this->input('workspace_id'))
@@ -53,7 +53,7 @@ final class CreateAccessLinkRequest extends FormRequest
             'permissions' => ['sometimes', 'array:microphone,camera,screen_share,chat'],
             'permissions.*' => ['boolean'],
             'user_id' => [
-                Rule::requiredIf($type === AccessLinkType::Passwordless), 'nullable', 'uuid',
+                'bail', Rule::requiredIf($type === AccessLinkType::Passwordless), 'nullable', 'uuid',
                 Rule::exists('organization_members', 'user_id')
                     ->where('organization_id', $organizationId)
                     ->where('status', MemberStatus::Active->value),

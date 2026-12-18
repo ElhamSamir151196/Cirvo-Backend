@@ -43,7 +43,7 @@ it('creates a guest link whose token is shown once and stored only as a hash', f
     expect($token)->toHaveLength(40)
         ->and($data['link']['url'])->toEndWith('/g/'.substr($token, 0, 8).'…')
         ->and($data['link']['url_is_partial'])->toBeTrue()
-        ->and($data['link']['permissions'])->toBe(['microphone' => true, 'camera' => true, 'screen_share' => true, 'chat' => true])
+        ->and($data['link']['permissions'])->toEqual(['microphone' => true, 'camera' => true, 'screen_share' => true, 'chat' => true])
         ->and($data['link']['room']['name'])->toBe('Guest booth');
 
     $row = AccessLink::query()->findOrFail($data['link']['id']);
@@ -58,6 +58,13 @@ it('accepts guest links only for rooms that allow guests, with an expiry and a c
     $this->postJson('/api/v1/access-links', [
         'type' => 'guest', 'workspace_id' => $this->workspace['id'], 'room_id' => $this->studio['id'],
     ])->assertUnprocessable()->assertJsonValidationErrors(['room_id', 'expires_at', 'max_uses']);
+});
+
+it('answers 422 (never a database error) for malformed ids', function () {
+    $this->postJson('/api/v1/access-links', ['type' => 'guest', 'workspace_id' => 'nope', 'room_id' => 'nope', 'expires_at' => now()->addDay()->toIso8601String(), 'max_uses' => 1])
+        ->assertUnprocessable()->assertJsonValidationErrors(['workspace_id', 'room_id']);
+    $this->putJson('/api/v1/workspaces/masar-hq/rooms/studio-a/members', ['user_ids' => ['nope']])
+        ->assertUnprocessable()->assertJsonValidationErrors('user_ids.0');
 });
 
 it('lets guests join without an account, up to the participant cap', function () {

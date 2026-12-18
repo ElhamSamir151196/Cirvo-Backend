@@ -15,7 +15,8 @@ it('creates rooms with default features and slugs unique per workspace', functio
         ->assertCreated()
         ->assertJsonPath('data.slug', 'studio-a')
         ->assertJsonPath('data.is_private', false)
-        ->assertJsonPath('data.features', ['microphone' => true, 'camera' => true, 'screen_share' => true, 'recording' => false])
+        // jsonb doesn't keep key order: compare as a set, not position by position.
+        ->assertJson(['data' => ['features' => ['microphone' => true, 'camera' => true, 'screen_share' => true, 'recording' => false]]])
         ->assertJsonPath('data.can_enter', true);
 
     $this->postJson('/api/v1/workspaces/acme/rooms', ['name' => 'Studio A'])->assertUnprocessable()->assertJsonValidationErrors('name');
@@ -45,8 +46,8 @@ it('saves access rules and audits only what changed', function () {
         ->assertUnprocessable();
 
     $log = AuditLog::query()->withoutGlobalScopes()->where('action', 'room.rules_changed')->sole();
-    expect($log->before)->toBe(['private' => false, 'microphone' => true, 'recording' => false])
-        ->and($log->after)->toBe(['private' => true, 'microphone' => false, 'recording' => true]);
+    expect($log->before)->toEqual(['private' => false, 'microphone' => true, 'recording' => false])
+        ->and($log->after)->toEqual(['private' => true, 'microphone' => false, 'recording' => true]);
 });
 
 it('lets into a private room only admins and listed members', function () {
@@ -72,7 +73,7 @@ it('lets into a private room only admins and listed members', function () {
     $this->putJson('/api/v1/workspaces/acme/rooms/focus-room/members', ['user_ids' => [$student->id]])->assertForbidden();
 
     expect(AuditLog::query()->withoutGlobalScopes()->where('action', 'room.members_changed')->sole()->after)
-        ->toBe(['added' => 1, 'removed' => 0]);
+        ->toEqual(['added' => 1, 'removed' => 0]);
 });
 
 it('never resolves another company\'s room, even with a matching slug', function () {
