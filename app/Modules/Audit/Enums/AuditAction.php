@@ -49,4 +49,6 @@ enum AuditAction: string
     case CorrectionRequested = 'attendance.correction_requested';
     case CorrectionApproved = 'attendance.correction_approved';
     case CorrectionRejected = 'attendance.correction_rejected';
+    case ReportScheduleCreated = 'report_schedule.created';
+    case ReportScheduleDeleted = 'report_schedule.deleted';
 }

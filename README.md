@@ -62,7 +62,7 @@ php artisan migrate --seed   # tables + roles/permissions matrix
 php artisan cirvo:super-admin   # create the first platform admin (prompts for phone, name, password)
 php artisan serve            # http://localhost:8000
 php artisan queue:work       # background jobs (SMS, uploads, reports)
-php artisan schedule:work    # runs scheduled tasks locally (schedules:generate, attendance:recalculate)
+php artisan schedule:work    # runs scheduled tasks locally (schedules:generate, attendance:recalculate, reports:send)
 ```
 
 In production one cron entry runs the scheduler: `* * * * * php artisan schedule:run`.
@@ -475,6 +475,42 @@ Statuses: `scheduled`, `on_time`, `late`, `absent`, `partial`, `excused`, `pendi
 | `correction_already_pending` | 409 | An edit request for the record is already waiting |
 | `correction_not_pending` | 409 | Approving / rejecting a request that was already decided |
 
+## Dashboards & reports (Phase 6)
+
+SRS §6. All numbers come from the attendance records of Phase 5; nothing is counted from schedules alone.
+
+**Rules used everywhere** (`Reports/Support/Metrics`): only **final** records count (the session and its
+verification window have ended).
+
+- `attendance_rate` = attended (on time, late, partial) ÷ counted (attended + absent)
+- `punctuality_rate` = on time ÷ counted
+- average lateness = counted lateness of attended sessions
+- scheduled vs **connected** minutes leave excused sessions out
+- *left early* = the last presence ended 10 minutes or more before the scheduled end
+
+Excused and pending-review records are listed but count neither for nor against a member. Periods are
+local dates in the organization's timezone; weeks run Saturday → Friday.
+
+**Who sees what.** Admins (`attendance.adjust`) see everyone. Mentors have `reports.view` but see only the
+students of the sessions they are part of. Phone numbers on the overview need `members.view`.
+
+**Email schedules** (SRS §6.3): a daily / weekly / monthly summary of the *previous* period with a CSV
+(one line per member). It is sent at 07:00 organization time to up to 10 recipients by `reports:send`
+(every 15 minutes). Every send is logged as a delivery (`sent` / `failed` with the error), and creating or
+removing a schedule is audited. With `MAIL_MAILER=log` the emails are written to the log.
+
+| Endpoint | Permission | Notes |
+|---|---|---|
+| `GET /api/v1/dashboard/overview?date=&team=` | attendance.adjust | `expected`, `present`, `present_now` (today only), `counts` + `previous_counts`, `late` / `absent` with `phone`, `needs_review` (attendance records), `punctuality` (14 days), `live` (in the office now), `teams` (this week) |
+| `GET /api/v1/dashboard/me` | attendance.view_own | `next_session` (+ `hosts`), `sessions_today`, `month` (metrics + `minimum_attendance_percent`), `sessions_left_this_week`; mentors also get `students` (`expected`, `present_now`, `late_today`, `follow_up`: `late_repeatedly` / `below_minimum` / `under_review`) |
+| `GET /api/v1/reports/attendance?period=&date=&team=&role=&member=` | reports.view | `period` = `daily`/`weekly`/`monthly` (default weekly): `from`, `to`, `totals`, `members[]`, `series[]` (14 days / 8 weeks / 6 months for the charts) |
+| `GET /api/v1/reports/attendance/export?…` | reports.export | The same report as CSV |
+| `GET /api/v1/reports/schedules` | reports.export | Schedules (`next_run_at`); `meta.deliveries` = last 20 deliveries |
+| `POST /api/v1/reports/schedules` | reports.export | `frequency`, `recipients` (list or "a@x.com, b@y.com"), `team?` |
+| `DELETE /api/v1/reports/schedules/{id}` | reports.export | Stops the schedule; the delivery log stays |
+
+Attendance records now also carry `left_early_minutes` and `verification_ends_at`.
+
 ## Multi-tenancy
 
 - Every tenant-owned table has an `organization_id` and its model uses `BelongsToOrganization`.
@@ -509,4 +545,5 @@ CI (`.github/workflows/ci.yml`) runs Pint and Pest against PostgreSQL on every p
 | 2 — Members & organization (members, SMS invitations, teams, preferences, audit log) | ✅ Done |
 | 3 — Workspaces, rooms, map config, access links (private / guest / passwordless) | ✅ Done |
 | 4 — Schedules (rules, generated sessions, holidays, absences, policy snapshots) | ✅ Done |
-| 5 — Attendance (presence events, heartbeat policy, calculation, corrections, edit requests, CSV) | ✅ Done — awaiting review |
+| 5 — Attendance (presence events, heartbeat policy, calculation, corrections, edit requests, CSV) | ✅ Done |
+| 6 — Dashboards & reports (overview, my day, period reports, CSV, scheduled emails, delivery log) | ✅ Done — awaiting review |

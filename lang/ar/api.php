@@ -118,7 +118,25 @@ return [
         'resolved_by_adjustment' => 'تمت تسويته بتصحيح مباشر.',
     ],
 
+    'reports' => [
+        'scheduled' => 'تمت جدولة التقرير وسيُرسل بالبريد تلقائيًا.',
+        'unscheduled' => 'تم إيقاف التقرير المجدول.',
+        'mail_subject' => 'تقرير حضور :organization، :from – :to',
+        'mail_period' => 'الحضور من :from إلى :to',
+        'mail_attended' => 'الجلسات التي تم حضورها',
+        'mail_punctuality' => 'الالتزام بالمواعيد',
+        'mail_late' => 'متأخر',
+        'mail_absent' => 'غائب',
+        'mail_connected' => 'وقت الاتصال مقابل المجدول',
+        'mail_footer' => 'وقت الاتصال هو الوقت المتصل بالمكتب وليس مقياسًا للعمل المنتج. ملف CSV المرفق فيه سطر لكل عضو.',
+    ],
+
     'attributes' => [
+        'period' => 'الفترة',
+        'frequency' => 'التكرار',
+        'recipients' => 'المستلمون',
+        'recipients.*' => 'المستلم',
+        'member' => 'العضو',
         'connection_id' => 'الاتصال',
         'event_id' => 'معرّف الحدث',
         'client_time' => 'وقت الجهاز',

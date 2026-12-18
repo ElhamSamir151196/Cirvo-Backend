@@ -2,6 +2,7 @@
 
 namespace App\Modules\Attendance\Http\Resources;
 
+use App\Modules\Attendance\DTOs\PresencePolicy;
 use App\Modules\Attendance\Models\AttendanceRecord;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -52,6 +53,9 @@ final class AttendanceRecordResource extends JsonResource
             'break_minutes' => intdiv($this->break_seconds, 60),
             'idle_minutes' => intdiv($this->idle_seconds, 60),
             'disconnects' => $this->disconnects,
+            // Minutes between the last confirmed presence and the scheduled end (0 if stayed to the end).
+            'left_early_minutes' => $this->last_leave_at === null ? 0 : max(0, intdiv($session->ends_at->getTimestamp() - $this->last_leave_at->getTimestamp(), 60)),
+            'verification_ends_at' => $session->ends_at->copy()->addSeconds(PresencePolicy::VERIFICATION_SECONDS)->toIso8601ZuluString(),
             'status' => $this->status->value,
             'review_reason' => $this->review_reason,
             'adjusted' => $this->isAdjusted(),

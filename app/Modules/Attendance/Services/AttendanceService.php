@@ -137,6 +137,29 @@ final class AttendanceService
             ->each(fn (ScheduledSession $session) => $this->recalculate($session, [$userId]));
     }
 
+    /**
+     * Members connected right now (current tenant): a connection is live while its last signal is
+     * within the heartbeat tolerance and wasn't `left`.
+     *
+     * @return array<int, string> user ids
+     */
+    public function onlineUserIds(string $organizationId): array
+    {
+        $since = CarbonImmutable::now()->subSeconds($this->policy($organizationId)->tolerance());
+
+        return AttendanceEvent::query()
+            ->where('occurred_at', '>=', $since)
+            ->where('type', '!=', 'manual_adjustment')
+            ->orderBy('occurred_at')
+            ->get(['user_id', 'connection_id', 'type'])
+            ->groupBy(fn (AttendanceEvent $event) => $event->user_id.'|'.$event->connection_id)
+            ->filter(fn (Collection $events) => $events->last()->type !== PresenceEventType::Left)
+            ->map(fn (Collection $events) => $events->last()->user_id)
+            ->unique()
+            ->values()
+            ->all();
+    }
+
     private function window(ScheduledSession $session, bool $excused): SessionWindow
     {
         return new SessionWindow(

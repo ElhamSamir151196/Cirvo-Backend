@@ -118,7 +118,25 @@ return [
         'resolved_by_adjustment' => 'Resolved by a direct correction.',
     ],
 
+    'reports' => [
+        'scheduled' => 'Report scheduled. It will be emailed automatically.',
+        'unscheduled' => 'Scheduled report stopped.',
+        'mail_subject' => ':organization attendance report, :from – :to',
+        'mail_period' => 'Attendance from :from to :to',
+        'mail_attended' => 'Sessions attended',
+        'mail_punctuality' => 'Punctuality',
+        'mail_late' => 'Late',
+        'mail_absent' => 'Absent',
+        'mail_connected' => 'Connected vs scheduled',
+        'mail_footer' => 'Connected time is time connected to the office, not a measure of productive work. The attached CSV has one line per member.',
+    ],
+
     'attributes' => [
+        'period' => 'period',
+        'frequency' => 'frequency',
+        'recipients' => 'recipients',
+        'recipients.*' => 'recipient',
+        'member' => 'member',
         'connection_id' => 'connection',
         'event_id' => 'event id',
         'client_time' => 'client time',
