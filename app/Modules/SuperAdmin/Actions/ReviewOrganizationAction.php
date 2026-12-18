@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Organization\Enums\OrganizationStatus;
 use App\Modules\Organization\Models\Organization;
 use App\Modules\SuperAdmin\Exceptions\OrganizationNotPending;
+use App\Modules\Workspace\Services\WorkspaceService;
 use App\Shared\Integrations\Sms\Jobs\SendSmsJob;
 use App\Shared\Integrations\Sms\SmsMessage;
 use Illuminate\Support\Facades\DB;
@@ -13,9 +14,12 @@ use Illuminate\Support\Facades\DB;
 /**
  * Approves or rejects a self-registered company, then tells its admin by SMS.
  * The row is locked while reviewing so two admins can't review the same company at once.
+ * An approved company gets its first office (default workspace + Lobby) in the same transaction.
  */
 final class ReviewOrganizationAction
 {
+    public function __construct(private readonly WorkspaceService $workspaces) {}
+
     public function approve(Organization $organization, User $reviewer): Organization
     {
         return $this->review($organization, $reviewer, OrganizationStatus::Active, null);
@@ -43,6 +47,10 @@ final class ReviewOrganizationAction
                 'rejected_at' => $decision === OrganizationStatus::Rejected ? now() : null,
                 'rejection_reason' => $reason,
             ])->save();
+
+            if ($decision === OrganizationStatus::Active) {
+                $this->workspaces->provisionDefault($locked, $reviewer);
+            }
 
             return $locked->load('owner');
         });

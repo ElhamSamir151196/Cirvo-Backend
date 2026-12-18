@@ -7,5 +7,6 @@ return [
     'organization_approved' => 'تمت الموافقة على :name في Cirvo. يمكنك تسجيل الدخول الآن.',
     'organization_rejected' => 'لم تتم الموافقة على تسجيل :name في Cirvo. تواصل مع الدعم للتفاصيل.',
     'invitation' => ':inviter دعاك للانضمام إلى :organization على Cirvo بصفة :role. للقبول: :url',
+    'passwordless_link' => 'رابط دخول لمرة واحدة إلى :organization (صالح :minutes دقيقة): :url',
     'roles' => ['admin' => 'مسؤول', 'mentor' => 'مرشد', 'student' => 'طالب'],
 ];

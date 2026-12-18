@@ -312,6 +312,70 @@ and store `before` / `after` of only the values that changed. Clients translate 
 Rate limits: invitation previews 30/min per IP; accepting 10/min per IP and 10/hour per link;
 sending invitations 30 requests/hour per admin.
 
+## Workspaces, rooms & access links (Phase 3)
+
+### Workspaces and rooms
+
+A **workspace** is an organization's 2D office; a **room** is an area of it with its own access rules.
+Every approved company gets a default workspace (named after the company) with a public **Lobby**;
+companies approved before Phase 3 get it on their first `GET /workspaces`. The default workspace
+can't be deleted. Web URLs use slugs: a workspace slug is unique in its organization, a room slug in
+its workspace, so `/workspaces/{workspace}/rooms/{room}` of another company is always a 404.
+
+| Method & path | Permission | What |
+|---|---|---|
+| `GET /api/v1/workspaces` · `GET /workspaces/{slug}` | office.enter | Workspaces (default first) with `rooms_count` and map size (`map: {width, height, tile_size}` or `null`) |
+| `POST /api/v1/workspaces` · `PATCH /{slug}` · `DELETE /{slug}` | workspaces.manage | `name` (unique per organization), `description` |
+| `GET /api/v1/workspaces/{slug}/map` | office.enter | The Tiled JSON map (`null` until uploaded) |
+| `PUT /api/v1/workspaces/{slug}/map` | workspaces.manage | `map`: Tiled JSON, orthogonal, 5–200 tiles per side, tile 16/32/48/64 px |
+| `GET /api/v1/workspaces/{slug}/rooms` · `/rooms/{room}` | office.enter | Room cards with `can_enter` for the caller; managers also get `members` of private rooms |
+| `POST /api/v1/workspaces/{slug}/rooms` | rooms.manage | "New room": `name`, `type` (lobby/open/meeting/focus/guest), `color`, `capacity?`, `is_private?`, `allow_guests?` |
+| `PATCH /api/v1/workspaces/{slug}/rooms/{room}` | rooms.manage | `name`, `type`, `color`, `capacity`, `area` `{x, y, width, height}` in tiles (must fit the map) |
+| `PUT /api/v1/workspaces/{slug}/rooms/{room}/rules` | rooms.manage | "Access rules": `is_private`, `allow_guests`, `features.{microphone,camera,screen_share,recording}` |
+| `PUT /api/v1/workspaces/{slug}/rooms/{room}/members` | rooms.manage | `user_ids[]`: who may enter a private room (members of this organization only) |
+| `DELETE /api/v1/workspaces/{slug}/rooms/{room}` | rooms.manage | Delete a room |
+
+**Who may enter a room** is decided in one place, `RoomAccess`: room managers enter every room; public
+rooms are open to every active member; private rooms only to people on the room's list. The API returns
+the answer as `can_enter`, and the world server (Phase 8) gets the same list inside its signed token, so
+it is enforced on the server — not only by hiding a button.
+
+### Access links (SRS §4.3–4.4)
+
+| Type | URL on the web app | Behaviour |
+|---|---|---|
+| Private space | `/w/{code}` | Only locates a workspace/room. The person must sign in **and** be an active member; anyone else gets the same 410 as a wrong code, so the link doesn't reveal the company |
+| Public guest | `/g/{token}` | No account. A guest picks a display name and gets a **guest session** (never a user, never a member), limited to the link's room and features. Required: room that allows guests, expiry (≤ 90 days), participant cap. Optional host approval |
+| Passwordless | `/p/{token}` | Signs in **one** member, **once**, within 5–1440 minutes; optionally sent to them by SMS. Fails if the member was suspended or removed meanwhile |
+| Member invite | `/invite/{token}` | The SMS invitations of Phase 2 |
+
+Guest and passwordless tokens are 40 random characters, shown **once** when the link is created and
+stored only as a SHA-256 hash (plus an 8-character prefix so the list can show `…/g/AbCd1234…`). Using a
+link (join, sign in, resolve), creating it and revoking it are written to the audit log. Revoking stops
+the link at once, turns away waiting guests and ends the sessions of guests already inside.
+
+| Method & path | Auth | What |
+|---|---|---|
+| `GET /api/v1/access-links` | access_links.manage | Table rows (`status`: active/used/expired/revoked, `uses_count`/`max_uses`, `pending_guests_count`), `meta.stats` = `active`, `guests_this_month`, `revoked`; filters `type`, `status=active\|inactive` |
+| `POST /api/v1/access-links` | access_links.manage | `type`, `workspace_id`, `room_id?`, `name?`; guest: `expires_at`, `max_uses`, `requires_approval?`, `permissions.{microphone,camera,screen_share,chat}`; passwordless: `user_id`, `expires_in_minutes`, `send_sms?` → `{link, url}` |
+| `DELETE /api/v1/access-links/{id}` | access_links.manage | Revoke (optional `reason`) |
+| `GET /api/v1/access-links/{id}/guests` · `POST …/guests/{guest}/approve` · `/deny` | access_links.manage | Host approval |
+| `GET /api/v1/guest-links/{token}` | public | Preview: organization, workspace, room, features, `requires_approval`, `spots_left` |
+| `POST /api/v1/guest-links/{token}/join` | public | `display_name` → `guest` (`approved` or `pending`) + guest `token` |
+| `GET /api/v1/guest-session` | header `X-Guest-Token` | The guest's session (poll while `pending`) |
+| `POST /api/v1/passwordless-links/{token}/consume` | public | Login payload + `meta.destination` (organization/workspace/room slugs) |
+| `GET /api/v1/private-links/{code}` | signed in | Destination, members of the link's organization only |
+
+| Error `code` | HTTP | When |
+|---|---|---|
+| `link_unavailable` | 410 | Link unknown, revoked, expired, already used, or (private) you're not a member |
+| `link_full` | 409 | Guest link reached its participant cap |
+| `guest_not_pending` | 409 | Approving / denying a guest who was already decided |
+| `workspace_protected` | 409 | Deleting the default workspace |
+
+Rate limits: link previews 30/min per IP; guest joins 10/min per IP and 60/min per link; passwordless
+sign-in 10/min per IP; creating links 60/hour per admin.
+
 ## Multi-tenancy
 
 - Every tenant-owned table has an `organization_id` and its model uses `BelongsToOrganization`.
@@ -343,4 +407,5 @@ CI (`.github/workflows/ci.yml`) runs Pint and Pest against PostgreSQL on every p
 |---|---|
 | 0 — Foundation (architecture, envelope, i18n, tenancy, filters, slugs, UUIDs, tests, CI) | ✅ Done |
 | 1 — Auth & tenancy (register company, phone login, OTP reset, sessions, roles, company review) | ✅ Done |
-| 2 — Members & organization (members, SMS invitations, teams, preferences, audit log) | 🔄 Backend done — frontend in progress |
+| 2 — Members & organization (members, SMS invitations, teams, preferences, audit log) | ✅ Done |
+| 3 — Workspaces, rooms, map config, access links (private / guest / passwordless) | 🔄 Backend done — frontend in progress |

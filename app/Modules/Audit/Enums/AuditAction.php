@@ -22,4 +22,18 @@ enum AuditAction: string
     case TeamRenamed = 'team.renamed';
     case TeamDeleted = 'team.deleted';
     case SettingsUpdated = 'settings.updated';
+    case WorkspaceCreated = 'workspace.created';
+    case WorkspaceUpdated = 'workspace.updated';
+    case WorkspaceMapUpdated = 'workspace.map_updated';
+    case WorkspaceDeleted = 'workspace.deleted';
+    case RoomCreated = 'room.created';
+    case RoomUpdated = 'room.updated';
+    case RoomRulesChanged = 'room.rules_changed';
+    case RoomMembersChanged = 'room.members_changed';
+    case RoomDeleted = 'room.deleted';
+    case LinkCreated = 'link.created';
+    case LinkRevoked = 'link.revoked';
+    case LinkUsed = 'link.used';
+    case GuestApproved = 'guest.approved';
+    case GuestDenied = 'guest.denied';
 }
