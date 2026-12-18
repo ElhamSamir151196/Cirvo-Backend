@@ -408,4 +408,4 @@ CI (`.github/workflows/ci.yml`) runs Pint and Pest against PostgreSQL on every p
 | 0 — Foundation (architecture, envelope, i18n, tenancy, filters, slugs, UUIDs, tests, CI) | ✅ Done |
 | 1 — Auth & tenancy (register company, phone login, OTP reset, sessions, roles, company review) | ✅ Done |
 | 2 — Members & organization (members, SMS invitations, teams, preferences, audit log) | ✅ Done |
-| 3 — Workspaces, rooms, map config, access links (private / guest / passwordless) | 🔄 Backend done — frontend in progress |
+| 3 — Workspaces, rooms, map config, access links (private / guest / passwordless) | ✅ Done — awaiting review |
