@@ -9,12 +9,13 @@ use App\Modules\Organization\Repositories\Contracts\OrganizationRepositoryInterf
 use App\Modules\SuperAdmin\Actions\ReviewOrganizationAction;
 use App\Modules\SuperAdmin\Http\Requests\RejectOrganizationRequest;
 use App\Modules\SuperAdmin\Http\Resources\PlatformOrganizationResource;
+use App\Modules\SuperAdmin\Services\PlatformOrganizationStats;
 use App\Shared\Http\Controllers\ApiController;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Platform operator: review queue of self-registered companies.
+ * Platform operator: every company, and the review queue of self-registered ones.
  *
  * @tags Super admin
  */
@@ -23,21 +24,22 @@ final class OrganizationReviewController extends ApiController
     public function __construct(private readonly OrganizationRepositoryInterface $organizations) {}
 
     /**
-     * List organizations.
+     * List organizations (every status), each with its owner and `members_count`.
      *
-     * Filters: `filter[status]=pending`, `filter[search]=`, `filter[date_from]`, `filter[date_to]`.
+     * Filters: `filter[status]=pending` (or a comma list), `filter[search]=`, `filter[date_from]`, `filter[date_to]`.
      * Sort: `sort=-created_at` (default) or `sort=name`.
      */
     public function index(Request $request): JsonResponse
     {
-        $page = $this->organizations->paginate(OrganizationFilters::fromRequest($request), $request->integer('per_page', 15));
+        $page = $this->organizations->paginateForPlatform(OrganizationFilters::fromRequest($request), $request->integer('per_page', 15));
 
         return $this->ok(PlatformOrganizationResource::collection($page));
     }
 
-    public function show(Organization $organization): JsonResponse
+    /** One company with its counters: members by status, workspaces, rooms, last activity. */
+    public function show(Organization $organization, PlatformOrganizationStats $stats): JsonResponse
     {
-        return $this->ok(new PlatformOrganizationResource($organization->load('owner')));
+        return $this->ok((new PlatformOrganizationResource($organization->load('owner')))->withStats($stats->for($organization)));
     }
 
     /** Approve a pending company (its admin can sign in right after). */

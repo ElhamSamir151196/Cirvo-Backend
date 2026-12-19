@@ -28,6 +28,19 @@ return [
         'rejected' => 'تم رفض الشركة.',
     ],
 
+    'platform' => [
+        'organization_suspended' => 'تم إيقاف الشركة.',
+        'organization_reactivated' => 'تمت إعادة تفعيل الشركة.',
+        'organization_not_active' => 'يمكن إيقاف الشركات النشطة فقط.',
+        'organization_not_suspended' => 'يمكن إعادة تفعيل الشركات الموقوفة فقط.',
+        'user_suspended' => 'تم إيقاف الحساب وتسجيل خروجه من كل الأجهزة.',
+        'user_reactivated' => 'تمت إعادة تفعيل الحساب.',
+        'user_not_active' => 'يمكن إيقاف الحسابات النشطة فقط.',
+        'user_not_suspended' => 'يمكن إعادة تفعيل الحسابات الموقوفة فقط.',
+        'cannot_suspend_self' => 'لا يمكنك إيقاف حسابك.',
+        'user_sessions_revoked' => 'تم تسجيل خروج الحساب من :count جهاز.',
+    ],
+
     'members' => [
         'updated' => 'تم تحديث بيانات العضو.',
         'removed' => 'تمت إزالة العضو من المؤسسة.',

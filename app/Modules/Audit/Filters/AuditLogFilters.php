@@ -4,6 +4,7 @@ namespace App\Modules\Audit\Filters;
 
 use App\Shared\Filters\Common\DateRangeFilter;
 use App\Shared\Filters\Common\EqualsFilter;
+use App\Shared\Filters\Common\UuidFilter;
 use App\Shared\Filters\QueryFilters;
 
 /**
@@ -15,8 +16,8 @@ final class AuditLogFilters extends QueryFilters
     {
         return [
             'action' => new EqualsFilter('action'),
-            'actor_id' => new EqualsFilter('actor_id'),
-            'subject_id' => new EqualsFilter('subject_id'),
+            'actor_id' => new UuidFilter('actor_id'),
+            'subject_id' => new UuidFilter('subject_id'),
             'date_from' => DateRangeFilter::from('created_at'),
             'date_to' => DateRangeFilter::to('created_at'),
         ];

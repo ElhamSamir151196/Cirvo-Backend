@@ -3,17 +3,17 @@
 namespace App\Modules\SuperAdmin\Console;
 
 use App\Models\User;
-use App\Shared\Enums\UserStatus;
+use App\Modules\SuperAdmin\Actions\ProvisionSuperAdminAction;
 use App\Shared\Support\PhoneNumber;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rules\Password;
+use InvalidArgumentException;
 
 use function Laravel\Prompts\password;
 use function Laravel\Prompts\text;
 
 /**
  * Creates (or promotes) a platform super admin. There is deliberately no API for this.
+ * SuperAdminSeeder does the same from .env (ADMIN_PHONE_NUMBER / ADMIN_PASSWORD).
  *
  *   php artisan cirvo:super-admin
  *   php artisan cirvo:super-admin --phone=+201001234567 --name="Ops" --password=secret123
@@ -27,45 +27,34 @@ final class CreateSuperAdminCommand extends Command
 
     protected $description = 'Create or promote a platform super admin account';
 
-    public function handle(): int
+    public function handle(ProvisionSuperAdminAction $provision): int
     {
-        $phone = PhoneNumber::normalize($this->option('phone') ?: text('Phone number', required: true));
+        $phone = (string) ($this->option('phone') ?: text('Phone number', required: true));
+        $normalized = PhoneNumber::normalize($phone);
 
-        if ($phone === null) {
+        if ($normalized === null) {
             $this->error('Invalid phone number.');
 
             return self::FAILURE;
         }
 
-        $user = User::query()->where('phone', $phone)->first();
+        $exists = User::query()->where('phone', $normalized)->exists();
 
-        if ($user !== null) {
-            $user->forceFill(['is_super_admin' => true])->save();
-            $this->info("Existing account {$phone} is now a super admin.");
+        // Name and password are only needed for a new account; an existing one is just promoted.
+        $name = $exists ? '' : (string) ($this->option('name') ?: text('Name', required: true));
+        $plain = $exists ? null : (string) ($this->option('password') ?: password('Password (min 8 characters)', required: true));
 
-            return self::SUCCESS;
-        }
-
-        $name = $this->option('name') ?: text('Name', required: true);
-        $plain = $this->option('password') ?: password('Password (min 8 characters)', required: true);
-
-        $validator = Validator::make(['password' => $plain], ['password' => ['required', Password::defaults()]]);
-
-        if ($validator->fails()) {
-            $this->error($validator->errors()->first('password'));
+        try {
+            $result = $provision->execute($normalized, $name, $plain);
+        } catch (InvalidArgumentException $e) {
+            $this->error($e->getMessage());
 
             return self::FAILURE;
         }
 
-        $user = User::query()->create([
-            'name' => $name,
-            'phone' => $phone,
-            'password' => $plain,
-            'status' => UserStatus::Active,
-        ]);
-        $user->forceFill(['is_super_admin' => true, 'phone_verified_at' => now()])->save();
-
-        $this->info("Super admin {$phone} created.");
+        $this->info($result['created']
+            ? "Super admin {$normalized} created."
+            : "Existing account {$normalized} is now a super admin.");
 
         return self::SUCCESS;
     }

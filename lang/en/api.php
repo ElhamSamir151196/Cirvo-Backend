@@ -28,6 +28,19 @@ return [
         'rejected' => 'The company was rejected.',
     ],
 
+    'platform' => [
+        'organization_suspended' => 'The company was suspended.',
+        'organization_reactivated' => 'The company was reactivated.',
+        'organization_not_active' => 'Only an active company can be suspended.',
+        'organization_not_suspended' => 'Only a suspended company can be reactivated.',
+        'user_suspended' => 'The account was suspended and signed out everywhere.',
+        'user_reactivated' => 'The account was reactivated.',
+        'user_not_active' => 'Only an active account can be suspended.',
+        'user_not_suspended' => 'Only a suspended account can be reactivated.',
+        'cannot_suspend_self' => 'You can\'t suspend your own account.',
+        'user_sessions_revoked' => 'The account was signed out of :count device(s).',
+    ],
+
     'members' => [
         'updated' => 'Member updated.',
         'removed' => 'Member removed from the organization.',

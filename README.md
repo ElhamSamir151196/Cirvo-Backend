@@ -59,8 +59,8 @@ Put the same password in `.env` → `DB_PASSWORD`.
 ### 2. Migrate and run
 
 ```bash
-php artisan migrate --seed   # tables + roles/permissions matrix
-php artisan cirvo:super-admin   # create the first platform admin (prompts for phone, name, password)
+php artisan migrate --seed   # tables + roles/permissions matrix + super admin from ADMIN_PHONE_NUMBER / ADMIN_PASSWORD
+php artisan cirvo:super-admin   # or create a platform admin by hand (prompts for phone, name, password)
 php artisan serve            # http://localhost:8000
 php artisan queue:work       # background jobs (SMS, uploads, reports)
 php artisan schedule:work    # runs scheduled tasks locally (schedules:generate, attendance:recalculate, reports:send)
@@ -90,7 +90,7 @@ Useful URLs (local):
 
 1. Postman → **Import** both files, pick the **Cirvo local** environment and fill `super_password`,
    `admin_password` (and `world_service_key` = `WORLD_SERVICE_KEY` for the Internal folder).
-2. Create the platform admin with the same phone/password: `php artisan cirvo:super-admin`.
+2. Create the platform admin with the same phone/password: set `ADMIN_PHONE_NUMBER` / `ADMIN_PASSWORD` in `.env` and run `php artisan db:seed --class=SuperAdminSeeder` (or `php artisan cirvo:super-admin`).
 3. Run **0. Getting started**: registers a company, approves it as the super admin and signs in as its admin.
    Tokens and ids (`token`, `organization`, `workspace`, `room_id`…) are saved automatically for the next requests.
 4. Open any module folder. **Z. Clean up** holds the deletes and sign-outs, so the whole collection can run in order.
@@ -231,9 +231,20 @@ Only filters and sort fields declared by each endpoint are applied; others are i
 | `GET /api/v1/auth/sessions` | token | Signed-in devices (`is_current` marks this one) |
 | `DELETE /api/v1/auth/sessions/{id}` | token | Signs out one device |
 | `DELETE /api/v1/auth/sessions` | token | Signs out every other device |
-| `GET /api/v1/platform/organizations` | super admin | Review queue (`filter[status]=pending`, `filter[search]`) |
+| `GET /api/v1/platform/organizations` | super admin | Every company with owner and `members_count` (`filter[status]=pending` or a comma list, `filter[search]`, `sort=name`) |
+| `GET /api/v1/platform/organizations/{slug}` | super admin | One company + `stats` (members by status, workspaces, rooms, last activity) |
 | `POST /api/v1/platform/organizations/{slug}/approve` | super admin | Approve; the owner gets an SMS |
 | `POST /api/v1/platform/organizations/{slug}/reject` | super admin | Reject with `reason`; the owner gets an SMS |
+| `POST /api/v1/platform/organizations/{slug}/suspend` | super admin | Suspend an active company with `reason`; members can't sign in; owner gets an SMS |
+| `POST /api/v1/platform/organizations/{slug}/reactivate` | super admin | Reactivate a suspended company; owner gets an SMS |
+| `GET /api/v1/platform/organizations/{slug}/history` | super admin | The company's audit log, metadata only (see below) |
+| `GET /api/v1/platform/users` | super admin | Every account (`filter[search]` name/phone, `filter[status]`, `filter[organization]` id or slug, `filter[super_admin]=1`, `sort=-last_login_at`) |
+| `GET /api/v1/platform/users/{id}` | super admin | One account: companies (role, membership status) and signed-in devices |
+| `POST /api/v1/platform/users/{id}/suspend` | super admin | Suspend with `reason`; signs out everywhere; can't suspend yourself |
+| `POST /api/v1/platform/users/{id}/reactivate` | super admin | Reactivate a suspended account |
+| `POST /api/v1/platform/users/{id}/revoke-sessions` | super admin | Sign the account out of every device; returns `revoked` |
+| `GET /api/v1/platform/users/{id}/history` | super admin | What the person did and what was done to them, in every company |
+| `GET /api/v1/platform/audit-logs` | super admin | Platform audit log (`filter[action]`, `filter[actor_id]`, `filter[organization_id]`, `filter[target_user_id]`, dates) |
 
 Phone numbers can be sent as `+201001234567`, `01001234567` or `+20 100 123 4567` (optional `country_code`, default `EG`);
 the API always stores and returns E.164.
@@ -274,7 +285,16 @@ The matrix lives in code — `Modules/Organization/Enums/OrganizationRole::permi
 | student | office.enter, messages.send, schedules.view_own, attendance.view_own, recordings.view |
 
 Platform super admins are a flag on the user (`is_super_admin`), not an organization role, and have
-**no** access to customer organizations' data.
+**no** access to customer organizations' content.
+
+### Platform control and audit
+
+- Super admins can list and open every company and account, suspend / reactivate them, and sign an account
+  out of every device. There is no impersonation and no editing of a member's profile or password.
+- History endpoints (`…/history`) return audit entries **without `before` / `after`**, because some of them hold
+  customer content (for example the text of a removed message).
+- Every super admin action goes to `platform_audit_logs` (append-only): approve, reject, suspend, reactivate,
+  revoke sessions, and opening a company's or a person's history (page 1), as the SRS asks for audited support access.
 
 ### Choosing the organization of a request
 

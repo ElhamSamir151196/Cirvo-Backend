@@ -4,6 +4,7 @@ namespace App\Modules\Audit\Models;
 
 use App\Models\User;
 use App\Modules\Audit\Enums\AuditAction;
+use App\Modules\Organization\Models\Organization;
 use App\Shared\Traits\BelongsToOrganization;
 use App\Shared\Traits\Filterable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -55,5 +56,11 @@ class AuditLog extends Model
     public function actor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'actor_id');
+    }
+
+    /** @return BelongsTo<Organization, $this> */
+    public function organization(): BelongsTo
+    {
+        return $this->belongsTo(Organization::class)->withTrashed();
     }
 }

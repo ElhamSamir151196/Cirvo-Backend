@@ -56,6 +56,7 @@ class Organization extends Model
             'terms_accepted_at' => 'datetime',
             'approved_at' => 'datetime',
             'rejected_at' => 'datetime',
+            'suspended_at' => 'datetime',
         ];
     }
 

@@ -56,6 +56,7 @@ class User extends Authenticatable
             'phone_verified_at' => 'datetime',
             'email_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
+            'suspended_at' => 'datetime',
             'password' => 'hashed',
             'status' => UserStatus::class,
             'is_super_admin' => 'boolean',
