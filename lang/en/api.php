@@ -131,6 +131,11 @@ return [
         'mail_footer' => 'Connected time is time connected to the office, not a measure of productive work. The attached CSV has one line per member.',
     ],
 
+    'media' => [
+        'unavailable' => 'Audio and video are not configured yet.',
+        'pass_invalid' => 'This conversation pass is no longer valid. Ask for a new one.',
+    ],
+
     'world' => [
         'unavailable' => 'The virtual office server is not configured yet.',
     ],
