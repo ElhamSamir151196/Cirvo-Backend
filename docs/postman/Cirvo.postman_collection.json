@@ -201,6 +201,10 @@
     {
       "key": "media_pass",
       "value": ""
+    },
+    {
+      "key": "contact_message_id",
+      "value": ""
     }
   ],
   "item": [
@@ -786,8 +790,59 @@
       ]
     },
     {
+      "name": "Website (public)",
+      "description": "Calls from the public website. No account needed.",
+      "item": [
+        {
+          "name": "Send a contact message",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/contact",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "contact"
+              ]
+            },
+            "description": "Stored for the platform operator and emailed to CONTACT_NOTIFY_EMAIL when set. team_size: 1-15, 16-50, 51-200, 200+. `website` is a honeypot: leave it empty. Limited to 3 a minute and 10 an hour per IP.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Mona Adel\",\n  \"organization\": \"Mentorship HQ\",\n  \"email\": \"mona@example.com\",\n  \"phone\": \"01000000101\",\n  \"country_code\": \"EG\",\n  \"team_size\": \"16-50\",\n  \"message\": \"We would like a live demo for our mentors next week.\",\n  \"website\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Platform (super admin)",
-      "description": "Company review queue. Uses `super_token`.",
+      "description": "Company review queue and Contact page inbox. Uses `super_token`.",
       "item": [
         {
           "name": "Companies",
@@ -927,6 +982,111 @@
               }
             }
           }
+        },
+        {
+          "name": "Contact messages",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/platform/contact-messages?filter[status]=new&filter[search]=",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "platform",
+                "contact-messages"
+              ],
+              "query": [
+                {
+                  "key": "filter[status]",
+                  "value": "new"
+                },
+                {
+                  "key": "filter[search]",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Messages from the public Contact page. Filters: status (new/handled), search (name, organization, email). Saves the first in `contact_message_id`."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code < 300) {",
+                  "  const j = pm.response.json(); const d = j.data;",
+                  "  const first = Array.isArray(d) ? d[0] : d;",
+                  "  try { const v = first.id; if (v !== undefined && v !== null) pm.collectionVariables.set('contact_message_id', v); } catch (e) {}",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Contact message details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/platform/contact-messages/{{contact_message_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "platform",
+                "contact-messages",
+                "{{contact_message_id}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mark contact message handled",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/platform/contact-messages/{{contact_message_id}}/handle",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "platform",
+                "contact-messages",
+                "{{contact_message_id}}",
+                "handle"
+              ]
+            },
+            "description": "Records who handled it and when. Doing it again keeps the first handler."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
         }
       ],
       "auth": {

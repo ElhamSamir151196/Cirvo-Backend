@@ -85,7 +85,7 @@ Useful URLs (local):
 
 ### 3. Postman collection
 
-`docs/postman/Cirvo.postman_collection.json` covers every endpoint (120 requests, one folder per module) and
+`docs/postman/Cirvo.postman_collection.json` covers every endpoint (124 requests, one folder per module) and
 `docs/postman/Cirvo.local.postman_environment.json` holds the local settings.
 
 1. Postman → **Import** both files, pick the **Cirvo local** environment and fill `super_password`,
@@ -96,7 +96,7 @@ Useful URLs (local):
 4. Open any module folder. **Z. Clean up** holds the deletes and sign-outs, so the whole collection can run in order.
 
 Values that only arrive by SMS (OTP code, invitation token) are copied from `storage/logs/laravel.log` (`[SMS] to …`).
-On a fresh database the full run answers 114/120 OK; the other 6 are business rules shown on purpose
+On a fresh database (`php artisan migrate:fresh --seed`) the full run answers 118/124 OK; the other 6 are business rules shown on purpose
 (wrong OTP, company already approved, resend too soon, guest / correction already decided, media pass from the world server).
 
 ## Project structure (modular monolith)
@@ -671,6 +671,24 @@ Configuration (`config/media.php`, `.env`): `LIVEKIT_URL` (`wss://…` from Live
 optionally `MEDIA_TOKEN_TTL` (seconds, default 900). The queue worker must run for removals
 (`php artisan queue:work`).
 
+## Public website: Contact page
+
+The public website (frontend `/contact`) sends sales and demo requests here. Messages are platform level
+(no `organization_id`), so only the super admin reads them.
+
+| Endpoint | Auth | Notes |
+|---|---|---|
+| `POST /api/v1/contact` | none | `{ name, organization?, email, phone?, country_code?, team_size, message, website }` → `201`. `team_size`: `1-15`, `16-50`, `51-200`, `200+`. 3 a minute and 10 an hour per IP |
+| `GET /api/v1/platform/contact-messages` | super admin | Filters: `filter[status]=new\|handled`, `filter[search]=` (name, organization, email), dates |
+| `GET /api/v1/platform/contact-messages/{id}` | super admin | One message |
+| `POST /api/v1/platform/contact-messages/{id}/handle` | super admin | Marks it handled (who and when); doing it again keeps the first handler |
+
+- The message is stored first, then an email is queued to `CONTACT_NOTIFY_EMAIL` (comma separated;
+  empty means stored only). Reply-To is the sender, so answering the email reaches them.
+- `website` is a honeypot field hidden on the page. When a bot fills it the API still answers `201`, but
+  nothing is stored or sent.
+- The message is answered in the visitor's language (`Accept-Language`) and stores that locale.
+
 ## Multi-tenancy
 
 - Every tenant-owned table has an `organization_id` and its model uses `BelongsToOrganization`.
@@ -709,4 +727,5 @@ CI (`.github/workflows/ci.yml`) runs Pint and Pest against PostgreSQL on every p
 | 6 — Dashboards & reports (overview, my day, period reports, CSV, scheduled emails, delivery log) | ✅ Done |
 | 7 — Messages (channels by audience and team, direct messages, unread counts, Reverb broadcasting) | ✅ Done |
 | 8 — Virtual office world (generated / Tiled office map, room access, signed world tickets, world server presence → attendance) | ✅ Done |
-| 9 — Media (LiveKit tokens from world passes, proximity and meeting-room conversations, room media settings, removal on leave) | ✅ Done — awaiting review |
+| 9 — Media (LiveKit tokens from world passes, proximity and meeting-room conversations, room media settings, removal on leave) | ✅ Done |
+| Website — Contact page messages (public form, honeypot, rate limit, super admin inbox, email to sales) | ✅ Done — awaiting review |

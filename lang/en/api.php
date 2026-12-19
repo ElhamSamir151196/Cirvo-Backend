@@ -151,7 +151,19 @@ return [
         'recipient_unavailable' => 'Choose another active member of the organization.',
     ],
 
+    'contact' => [
+        'sent' => 'Thanks! We got your message and will reply within one business day.',
+        'handled' => 'The message was marked as handled.',
+        'mail_subject' => 'New Contact page message from :name',
+        'mail_title' => 'New message from the Contact page',
+    ],
+
     'attributes' => [
+        'organization' => 'organization',
+        'team_size' => 'team size',
+        'contact_message' => 'message',
+        'email' => 'email',
+        'phone' => 'phone number',
         'body' => 'message',
         'client_id' => 'client id',
         'seq' => 'message number',
