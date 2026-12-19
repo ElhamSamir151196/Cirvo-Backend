@@ -1,0 +1,4514 @@
+{
+  "info": {
+    "_postman_id": "cd1947b4-c4d9-57e5-acf7-6de06f452ad4",
+    "name": "Cirvo API",
+    "description": "Cirvo virtual office API (`/api/v1`). Every response: `{success, message, data, meta?}`; errors add `code` and `errors`.\n\n**Start with `0. Getting started`.** Then pick a folder.\n\nHeaders sent on every request: `Accept: application/json`, `Accept-Language: {{locale}}` (en|ar), `X-Organization: {{organization}}` (slug or id; optional when you belong to one company).\n\nIds are UUIDs; workspaces, rooms, teams and companies use slugs in URLs.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.request.headers.upsert({ key: 'Accept', value: 'application/json' });",
+          "pm.request.headers.upsert({ key: 'Accept-Language', value: pm.variables.get('locale') || 'en' });",
+          "const org = pm.variables.get('organization'); if (org) pm.request.headers.upsert({ key: 'X-Organization', value: org });",
+          "// Dates used in example bodies.",
+          "const day = (n) => { const t = new Date(Date.now() + n * 86400000); return t.toISOString().slice(0, 10); };",
+          "pm.variables.set('today', day(0)); pm.variables.set('tomorrow', day(1)); pm.variables.set('next_week_date', day(7));",
+          "pm.variables.set('next_month_date', day(30)); pm.variables.set('month', day(0).slice(0, 7));",
+          "pm.variables.set('next_week', new Date(Date.now() + 7 * 86400000).toISOString());"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000/api/v1"
+    },
+    {
+      "key": "locale",
+      "value": "en"
+    },
+    {
+      "key": "super_phone",
+      "value": "+201000000001"
+    },
+    {
+      "key": "super_password",
+      "value": "Super-Admin-2026!"
+    },
+    {
+      "key": "company_name",
+      "value": "Mentorship HQ"
+    },
+    {
+      "key": "admin_name",
+      "value": "Mona Adel"
+    },
+    {
+      "key": "admin_phone",
+      "value": "+201000000101"
+    },
+    {
+      "key": "admin_password",
+      "value": "Strong-Pass-2026!"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "super_token",
+      "value": ""
+    },
+    {
+      "key": "organization",
+      "value": ""
+    },
+    {
+      "key": "organization_id",
+      "value": ""
+    },
+    {
+      "key": "world_service_key",
+      "value": ""
+    },
+    {
+      "key": "admin_user_id",
+      "value": ""
+    },
+    {
+      "key": "session_id",
+      "value": ""
+    },
+    {
+      "key": "other_session_id",
+      "value": ""
+    },
+    {
+      "key": "team",
+      "value": ""
+    },
+    {
+      "key": "team_id",
+      "value": ""
+    },
+    {
+      "key": "invitation_id",
+      "value": ""
+    },
+    {
+      "key": "invitation_token",
+      "value": ""
+    },
+    {
+      "key": "member_id",
+      "value": ""
+    },
+    {
+      "key": "workspace",
+      "value": ""
+    },
+    {
+      "key": "workspace_id",
+      "value": ""
+    },
+    {
+      "key": "room",
+      "value": ""
+    },
+    {
+      "key": "room_id",
+      "value": ""
+    },
+    {
+      "key": "access_link_id",
+      "value": ""
+    },
+    {
+      "key": "guest_token",
+      "value": ""
+    },
+    {
+      "key": "guest_id",
+      "value": ""
+    },
+    {
+      "key": "private_code",
+      "value": ""
+    },
+    {
+      "key": "passwordless_token",
+      "value": ""
+    },
+    {
+      "key": "schedule_id",
+      "value": ""
+    },
+    {
+      "key": "session_id_cal",
+      "value": ""
+    },
+    {
+      "key": "holiday_id",
+      "value": ""
+    },
+    {
+      "key": "absence_id",
+      "value": ""
+    },
+    {
+      "key": "record_id",
+      "value": ""
+    },
+    {
+      "key": "correction_id",
+      "value": ""
+    },
+    {
+      "key": "report_schedule_id",
+      "value": ""
+    },
+    {
+      "key": "conversation_id",
+      "value": ""
+    },
+    {
+      "key": "person_id",
+      "value": ""
+    },
+    {
+      "key": "message_id",
+      "value": ""
+    },
+    {
+      "key": "world_ticket",
+      "value": ""
+    },
+    {
+      "key": "media_pass",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Getting started",
+      "description": "Run these in order once on a fresh database (Runner → this folder).\n\nBefore: `php artisan cirvo:super-admin` with the phone/password you put in `super_phone` / `super_password`.\n\n1. Register a company (it starts **pending**).\n2. Sign in as the super admin and approve it.\n3. Sign in as the company admin: the token is saved in `token` and used by every other folder.",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/health",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "description": "No auth. Checks the API, database and cache are up.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register company",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/register-company",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "register-company"
+              ]
+            },
+            "description": "Creates the company in `pending` status with you as its admin. No token is returned: a super admin must approve first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"company_name\": \"{{company_name}}\",\n  \"name\": \"{{admin_name}}\",\n  \"phone\": \"{{admin_phone}}\",\n  \"password\": \"{{admin_password}}\",\n  \"password_confirmation\": \"{{admin_password}}\",\n  \"expected_students\": \"21-50\",\n  \"accept_terms\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) {",
+                  "  const j = pm.response.json(); const d = j.data;",
+                  "  const first = Array.isArray(d) ? d[0] : d;",
+                  "  try { const v = d.slug; if (v !== undefined && v !== null) pm.collectionVariables.set('organization', v); } catch (e) {}",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Super admin: sign in",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Saves the token in `super_token` (used by the Platform folder).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"{{super_phone}}\",\n  \"password\": \"{{super_password}}\",\n  \"device_name\": \"Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code < 300) {",
+                  "  const j = pm.response.json(); const d = j.data;",
+                  "  const first = Array.isArray(d) ? d[0] : d;",
+                  "  try { const v = d.token; if (v !== undefined && v !== null) pm.collectionVariables.set('super_token', v); } catch (e) {}",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Super admin: pending companies",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/platform/organizations?filter[status]=pending",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "platform",
+                "organizations"
+              ],
+              "query": [
+                {
+                  "key": "filter[status]",
+                  "value": "pending"
+                }
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{super_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code < 300) {",
+                  "  const j = pm.response.json(); const d = j.data;",
+                  "  const first = Array.isArray(d) ? d[0] : d;",
+                  "  try { const v = first.slug; if (v !== undefined && v !== null) pm.collectionVariables.set('organization', v); } catch (e) {}",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Super admin: approve company",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/platform/organizations/{{organization}}/approve",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "platform",
+                "organizations",
+                "{{organization}}",
+                "approve"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{super_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin: sign in",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Saves `token` (Bearer for every request) and `session_id`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"{{admin_phone}}\",\n  \"password\": \"{{admin_password}}\",\n  \"device_name\": \"Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code < 300) {",
+                  "  const j = pm.response.json(); const d = j.data;",
+                  "  const first = Array.isArray(d) ? d[0] : d;",
+                  "  try { const v = d.token; if (v !== undefined && v !== null) pm.collectionVariables.set('token', v); } catch (e) {}",
+                  "  try { const v = d.session_id; if (v !== undefined && v !== null) pm.collectionVariables.set('session_id', v); } catch (e) {}",
+                  "  try { const v = d.user.id; if (v !== undefined && v !== null) pm.collectionVariables.set('admin_user_id', v); } catch (e) {}",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Who am I",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/auth/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            },
+            "description": "Saves your company slug in `organization` (sent as X-Organization) and its id."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code < 300) {",
+                  "  const j = pm.response.json(); const d = j.data;",
+                  "  const first = Array.isArray(d) ? d[0] : d;",
+                  "  try { const v = d.memberships[0].organization.slug; if (v !== undefined && v !== null) pm.collectionVariables.set('organization', v); } catch (e) {}",
+                  "  try { const v = d.memberships[0].organization.id; if (v !== undefined && v !== null) pm.collectionVariables.set('organization_id', v); } catch (e) {}",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "description": "Phone + password sign-in (Sanctum tokens), OTP password reset, device sessions.",
+      "item": [
+        {
+          "name": "Register company",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/register-company",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "register-company"
+              ]
+            },
+            "description": "`expected_students`: 1-20, 21-50, 51-100, 101-250, 251-500, 500+. Phone is unique across all accounts.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"company_name\": \"Another Academy\",\n  \"name\": \"Sara Adel\",\n  \"phone\": \"+201000000199\",\n  \"password\": \"Strong-Pass-2026!\",\n  \"password_confirmation\": \"Strong-Pass-2026!\",\n  \"expected_students\": \"1-20\",\n  \"accept_terms\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Sign in",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Phone in international format (+20…), or a local number with `country_code` (EG). 5 tries/min per phone.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"{{admin_phone}}\",\n  \"password\": \"{{admin_password}}\",\n  \"device_name\": \"Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code < 300) {",
+                  "  const j = pm.response.json(); const d = j.data;",
+                  "  const first = Array.isArray(d) ? d[0] : d;",
+                  "  try { const v = d.token; if (v !== undefined && v !== null) pm.collectionVariables.set('token', v); } catch (e) {}",
+                  "  try { const v = d.session_id; if (v !== undefined && v !== null) pm.collectionVariables.set('session_id', v); } catch (e) {}",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/auth/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            },
+            "description": "The user, their organizations and roles/permissions in each."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Forgot password (send OTP)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/password/forgot",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "password",
+                "forgot"
+              ]
+            },
+            "description": "Always answers the same, whether the phone exists or not. The 4-digit code goes by SMS (log driver locally: storage/logs).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"{{admin_phone}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reset password with OTP",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/password/reset",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "password",
+                "reset"
+              ]
+            },
+            "description": "Put the real code from the SMS. Wrong codes are limited.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"{{admin_phone}}\",\n  \"code\": \"1234\",\n  \"password\": \"{{admin_password}}\",\n  \"password_confirmation\": \"{{admin_password}}\",\n  \"revoke_other_sessions\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "My sessions (devices)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/auth/sessions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "sessions"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign out all other sessions",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/auth/sessions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "sessions"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200 or 204', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Platform (super admin)",
+      "description": "Company review queue. Uses `super_token`.",
+      "item": [
+        {
+          "name": "Companies",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/platform/organizations?filter[status]=pending&filter[search]=",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "platform",
+                "organizations"
+              ],
+              "query": [
+                {
+                  "key": "filter[status]",
+                  "value": "pending"
+                },
+                {
+                  "key": "filter[search]",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Filters: status (pending/active/rejected/suspended), search. Saves the first pending company in `pending_organization`."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code < 300) {",
+                  "  const j = pm.response.json(); const d = j.data;",
+                  "  const first = Array.isArray(d) ? d[0] : d;",
+                  "  try { const v = first.slug; if (v !== undefined && v !== null) pm.collectionVariables.set('pending_organization', v); } catch (e) {}",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Company details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/platform/organizations/{{pending_organization}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "platform",
+                "organizations",
+                "{{pending_organization}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Approve",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/platform/organizations/{{pending_organization}}/approve",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "platform",
+                "organizations",
+                "{{pending_organization}}",
+                "approve"
+              ]
+            },
+            "description": "The owner gets an SMS. Only pending companies (409 otherwise)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/platform/organizations/{{pending_organization}}/reject",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "platform",
+                "organizations",
+                "{{pending_organization}}",
+                "reject"
+              ]
+            },
+            "description": "Only pending companies: after Approve above this answers 409 organization_not_pending.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Missing company details.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{super_token}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Organization settings",
+      "description": "Name, timezone, language, attendance rules, preferences. Admin only (settings.manage).",
+      "item": [
+        {
+          "name": "Settings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/organization/settings",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "organization",
+                "settings"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update settings",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/organization/settings",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "organization",
+                "settings"
+              ]
+            },
+            "description": "Send only what changes. Attendance rules are snapshotted into each session when it is generated.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"timezone\": \"Africa/Cairo\",\n  \"locale\": \"ar\",\n  \"attendance\": {\n    \"grace_period_minutes\": 10,\n    \"heartbeat_interval_seconds\": 30,\n    \"minimum_attendance_percent\": 75,\n    \"track_idle_time\": true,\n    \"allow_breaks\": true,\n    \"lateness_alerts_for_mentors\": true\n  },\n  \"preferences\": {\n    \"recording_consent_notice\": true,\n    \"daily_email_summary\": false,\n    \"two_factor_required\": false\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Members & teams",
+      "description": "Invite by SMS, roles (admin/mentor/student), teams, suspend/remove.",
+      "item": [
+        {
+          "name": "Teams",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/teams",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "teams"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create team",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/teams",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "teams"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Frontend Track\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) {",
+                  "  const j = pm.response.json(); const d = j.data;",
+                  "  const first = Array.isArray(d) ? d[0] : d;",
+                  "  try { const v = d.slug; if (v !== undefined && v !== null) pm.collectionVariables.set('team', v); } catch (e) {}",
+                  "  try { const v = d.id; if (v !== undefined && v !== null) pm.collectionVariables.set('team_id', v); } catch (e) {}",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rename team",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/teams/{{team}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "teams",
+                "{{team}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Frontend Track A\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invite members",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/invitations",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "invitations"
+              ]
+            },
+            "description": "Up to 50 phones. Each gets an SMS with a link (log driver locally).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phones\": [\n    \"+201000000201\",\n    \"+201000000202\"\n  ],\n  \"role\": \"student\",\n  \"team_id\": \"{{team_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) {",
+                  "  const j = pm.response.json(); const d = j.data;",
+                  "  const first = Array.isArray(d) ? d[0] : d;",
+                  "  try { const v = Array.isArray(d) ? d[0].id : (d.invitations ? d.invitations[0].id : d.id); if (v !== undefined && v !== null) pm.collectionVariables.set('invitation_id', v); } catch (e) {}",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invitations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/invitations",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "invitations"
+              ]
+            },
+            "description": "Saves the second phone's invitation in `invitation_id` (the first one is accepted below)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code < 300) {",
+                  "  const j = pm.response.json(); const d = j.data;",
+                  "  const first = Array.isArray(d) ? d[0] : d;",
+                  "  try { const v = (d.find((i) => i.status === 'pending' && JSON.stringify(i).includes('000202')) || d.find((i) => i.status === 'pending') || first).id; if (v !== undefined && v !== null) pm.collectionVariables.set('invitation_id', v); } catch (e) {}",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Resend invitation",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/invitations/{{invitation_id}}/resend",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "invitations",
+                "{{invitation_id}}",
+                "resend"
+              ]
+            },
+            "description": "At most once a minute per invitation (429 invitation_resend_too_soon)."
+          }
+        },
+        {
+          "name": "Invitation link (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/invitation-links/{{invitation_token}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "invitation-links",
+                "{{invitation_token}}"
+              ]
+            },
+            "description": "Set `invitation_token` from the SMS link. Locally the SMS is written to storage/logs/laravel.log: `[SMS] to +20…: … /invite/{token}`. Shows the company and role before accepting.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Accept invitation (public)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/invitation-links/{{invitation_token}}/accept",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "invitation-links",
+                "{{invitation_token}}",
+                "accept"
+              ]
+            },
+            "description": "Creates the account (or adds the membership) and returns a token.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nour Khalil\",\n  \"password\": \"Strong-Pass-2026!\",\n  \"password_confirmation\": \"Strong-Pass-2026!\",\n  \"device_name\": \"Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200 or 201', () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Members",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/members?filter[role]=&filter[search]=&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "members"
+              ],
+              "query": [
+                {
+                  "key": "filter[role]",
+                  "value": ""
+                },
+                {
+                  "key": "filter[search]",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Saves the first non-admin membership in `member_id` (an admin can't change their own membership)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code < 300) {",
+                  "  const j = pm.response.json(); const d = j.data;",
+                  "  const first = Array.isArray(d) ? d[0] : d;",
+                  "  try { const v = (d.find((m) => m.role !== 'admin') || first).id; if (v !== undefined && v !== null) pm.collectionVariables.set('member_id', v); } catch (e) {}",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Member",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/members/{{member_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "members",
+                "{{member_id}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Change role / team",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/members/{{member_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "members",
+                "{{member_id}}"
+              ]
+            },
+            "description": "role: admin, mentor, student. `{member}` is the membership id. You can't change yourself or demote the last admin.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"student\",\n  \"team_id\": \"{{team_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Suspend",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/members/{{member_id}}/suspend",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "members",
+                "{{member_id}}",
+                "suspend"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Paused for this month.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reactivate",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/members/{{member_id}}/reactivate",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "members",
+                "{{member_id}}",
+                "reactivate"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign member out everywhere",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/members/{{member_id}}/sessions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "members",
+                "{{member_id}}",
+                "sessions"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Lost device.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Workspaces & rooms",
+      "description": "The office: workspace → map → rooms with access rules and media features.",
+      "item": [
+        {
+          "name": "Workspaces",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/workspaces",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "workspaces"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code < 300) {",
+                  "  const j = pm.response.json(); const d = j.data;",
+                  "  const first = Array.isArray(d) ? d[0] : d;",
+                  "  try { const v = first.slug; if (v !== undefined && v !== null) pm.collectionVariables.set('workspace', v); } catch (e) {}",
+                  "  try { const v = first.id; if (v !== undefined && v !== null) pm.collectionVariables.set('workspace_id', v); } catch (e) {}",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create workspace",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/workspaces",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "workspaces"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Main Campus\",\n  \"description\": \"Our virtual office\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) {",
+                  "  const j = pm.response.json(); const d = j.data;",
+                  "  const first = Array.isArray(d) ? d[0] : d;",
+                  "  try { const v = d.slug; if (v !== undefined && v !== null) pm.collectionVariables.set('workspace', v); } catch (e) {}",
+                  "  try { const v = d.id; if (v !== undefined && v !== null) pm.collectionVariables.set('workspace_id', v); } catch (e) {}",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Workspace",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/workspaces/{{workspace}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "workspaces",
+                "{{workspace}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update workspace",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/workspaces/{{workspace}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "workspaces",
+                "{{workspace}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Updated description\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Map",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/workspaces/{{workspace}}/map",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "workspaces",
+                "{{workspace}}",
+                "map"
+              ]
+            },
+            "description": "Tiled-style JSON map used by the office canvas."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Save map",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/workspaces/{{workspace}}/map",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "workspaces",
+                "{{workspace}}",
+                "map"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"map\": {\n    \"orientation\": \"orthogonal\",\n    \"width\": 40,\n    \"height\": 30,\n    \"tilewidth\": 32,\n    \"tileheight\": 32,\n    \"layers\": [\n      {\n        \"name\": \"floor\",\n        \"type\": \"tilelayer\",\n        \"data\": []\n      }\n    ],\n    \"tilesets\": []\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rooms",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/workspaces/{{workspace}}/rooms",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "workspaces",
+                "{{workspace}}",
+                "rooms"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code < 300) {",
+                  "  const j = pm.response.json(); const d = j.data;",
+                  "  const first = Array.isArray(d) ? d[0] : d;",
+                  "  try { const v = first.slug; if (v !== undefined && v !== null) pm.collectionVariables.set('room', v); } catch (e) {}",
+                  "  try { const v = first.id; if (v !== undefined && v !== null) pm.collectionVariables.set('room_id', v); } catch (e) {}",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create room",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/workspaces/{{workspace}}/rooms",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "workspaces",
+                "{{workspace}}",
+                "rooms"
+              ]
+            },
+            "description": "type: lobby, open, meeting, focus, guest. color: blue, purple, red, teal, green, amber.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Board Room\",\n  \"type\": \"meeting\",\n  \"color\": \"purple\",\n  \"capacity\": 12,\n  \"area\": {\n    \"x\": 2,\n    \"y\": 2,\n    \"width\": 8,\n    \"height\": 6\n  },\n  \"is_private\": false,\n  \"allow_guests\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) {",
+                  "  const j = pm.response.json(); const d = j.data;",
+                  "  const first = Array.isArray(d) ? d[0] : d;",
+                  "  try { const v = d.slug; if (v !== undefined && v !== null) pm.collectionVariables.set('room', v); } catch (e) {}",
+                  "  try { const v = d.id; if (v !== undefined && v !== null) pm.collectionVariables.set('room_id', v); } catch (e) {}",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create guest room",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/workspaces/{{workspace}}/rooms",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "workspaces",
+                "{{workspace}}",
+                "rooms"
+              ]
+            },
+            "description": "Guest links need a room that allows guests.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Visitors Lounge\",\n  \"type\": \"guest\",\n  \"color\": \"green\",\n  \"area\": {\n    \"x\": 12,\n    \"y\": 2,\n    \"width\": 6,\n    \"height\": 5\n  },\n  \"allow_guests\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) {",
+                  "  const j = pm.response.json(); const d = j.data;",
+                  "  const first = Array.isArray(d) ? d[0] : d;",
+                  "  try { const v = d.id; if (v !== undefined && v !== null) pm.collectionVariables.set('guest_room_id', v); } catch (e) {}",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Room",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/workspaces/{{workspace}}/rooms/{{room}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "workspaces",
+                "{{workspace}}",
+                "rooms",
+                "{{room}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update room",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/workspaces/{{workspace}}/rooms/{{room}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "workspaces",
+                "{{workspace}}",
+                "rooms",
+                "{{room}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"capacity\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Room rules & media features",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/workspaces/{{workspace}}/rooms/{{room}}/rules",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "workspaces",
+                "{{workspace}}",
+                "rooms",
+                "{{room}}",
+                "rules"
+              ]
+            },
+            "description": "Private rooms: only the members you list (and admins) can enter. Features control what LiveKit lets people publish.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"is_private\": true,\n  \"allow_guests\": false,\n  \"features\": {\n    \"microphone\": true,\n    \"camera\": true,\n    \"screen_share\": true,\n    \"recording\": false\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Room members (private room)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/workspaces/{{workspace}}/rooms/{{room}}/members",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "workspaces",
+                "{{workspace}}",
+                "rooms",
+                "{{room}}",
+                "members"
+              ]
+            },
+            "description": "Replaces the list. User ids, not membership ids.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_ids\": [\n    \"{{admin_user_id}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Access links",
+      "description": "Private links (members), guest links (no account), passwordless sign-in links.",
+      "item": [
+        {
+          "name": "Create guest link",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/access-links",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "access-links"
+              ]
+            },
+            "description": "type: private, guest, passwordless. The full URL (with its secret token) is only returned once, on create.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"guest\",\n  \"name\": \"Open day\",\n  \"workspace_id\": \"{{workspace_id}}\",\n  \"room_id\": \"{{guest_room_id}}\",\n  \"expires_at\": \"{{next_week}}\",\n  \"max_uses\": 30,\n  \"requires_approval\": true,\n  \"permissions\": {\n    \"microphone\": true,\n    \"camera\": false,\n    \"screen_share\": false,\n    \"chat\": true\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) {",
+                  "  const j = pm.response.json(); const d = j.data;",
+                  "  const first = Array.isArray(d) ? d[0] : d;",
+                  "  try { const v = d.link.id; if (v !== undefined && v !== null) pm.collectionVariables.set('access_link_id', v); } catch (e) {}",
+                  "  try { const v = d.url.split('/').pop(); if (v !== undefined && v !== null) pm.collectionVariables.set('guest_token', v); } catch (e) {}",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create private link",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/access-links",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "access-links"
+              ]
+            },
+            "description": "For members: opens the office at that room after sign-in.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"private\",\n  \"name\": \"Board room shortcut\",\n  \"workspace_id\": \"{{workspace_id}}\",\n  \"room_id\": \"{{room_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) {",
+                  "  const j = pm.response.json(); const d = j.data;",
+                  "  const first = Array.isArray(d) ? d[0] : d;",
+                  "  try { const v = d.url.split('/').pop(); if (v !== undefined && v !== null) pm.collectionVariables.set('private_code', v); } catch (e) {}",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create passwordless link",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/access-links",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "access-links"
+              ]
+            },
+            "description": "One-time sign-in link for one member (5–1440 minutes).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"passwordless\",\n  \"workspace_id\": \"{{workspace_id}}\",\n  \"user_id\": \"{{admin_user_id}}\",\n  \"expires_in_minutes\": 30,\n  \"send_sms\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) {",
+                  "  const j = pm.response.json(); const d = j.data;",
+                  "  const first = Array.isArray(d) ? d[0] : d;",
+                  "  try { const v = d.url.split('/').pop(); if (v !== undefined && v !== null) pm.collectionVariables.set('passwordless_token', v); } catch (e) {}",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Links",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/access-links",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "access-links"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Guest link preview (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/guest-links/{{guest_token}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "guest-links",
+                "{{guest_token}}"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Join as guest (public)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/guest-links/{{guest_token}}/join",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "guest-links",
+                "{{guest_token}}",
+                "join"
+              ]
+            },
+            "description": "Returns a guest session token; if the link needs approval the guest waits (status pending) for a host.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"display_name\": \"Visitor Ahmed\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) {",
+                  "  const j = pm.response.json(); const d = j.data;",
+                  "  const first = Array.isArray(d) ? d[0] : d;",
+                  "  try { const v = d.token; if (v !== undefined && v !== null) pm.collectionVariables.set('guest_session_token', v); } catch (e) {}",
+                  "  try { const v = d.guest.id; if (v !== undefined && v !== null) pm.collectionVariables.set('guest_id', v); } catch (e) {}",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Current guest session (public)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Guest-Token",
+                "value": "{{guest_session_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/guest-session",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "guest-session"
+              ]
+            },
+            "description": "The guest polls this with `X-Guest-Token` until approved.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Guests of a link",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/access-links/{{access_link_id}}/guests",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "access-links",
+                "{{access_link_id}}",
+                "guests"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Approve guest",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/access-links/{{access_link_id}}/guests/{{guest_id}}/approve",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "access-links",
+                "{{access_link_id}}",
+                "guests",
+                "{{guest_id}}",
+                "approve"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Deny guest",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/access-links/{{access_link_id}}/guests/{{guest_id}}/deny",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "access-links",
+                "{{access_link_id}}",
+                "guests",
+                "{{guest_id}}",
+                "deny"
+              ]
+            },
+            "description": "Only while the guest is pending: after Approve above this answers 409 guest_not_pending."
+          }
+        },
+        {
+          "name": "Open private link",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/private-links/{{private_code}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "private-links",
+                "{{private_code}}"
+              ]
+            },
+            "description": "Signed-in members only."
+          }
+        },
+        {
+          "name": "Use passwordless link (public)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/passwordless-links/{{passwordless_token}}/consume",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "passwordless-links",
+                "{{passwordless_token}}",
+                "consume"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"device_name\": \"Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Schedules",
+      "description": "Recurring / one-off schedules → generated sessions, holidays, absences.",
+      "item": [
+        {
+          "name": "Create recurring schedule",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/schedules",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "schedules"
+              ]
+            },
+            "description": "days: 0 = Sunday … 6 = Saturday. Needs at least one member (user ids) or team. Sessions are generated ahead (schedules:generate).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Morning cohort\",\n  \"color\": \"blue\",\n  \"kind\": \"recurring\",\n  \"room_id\": \"{{room_id}}\",\n  \"timezone\": \"Africa/Cairo\",\n  \"days\": [\n    0,\n    1,\n    2,\n    3,\n    4\n  ],\n  \"start_time\": \"09:00\",\n  \"end_time\": \"13:00\",\n  \"starts_on\": \"{{today}}\",\n  \"grace_minutes\": 10,\n  \"minimum_attendance_percent\": 75,\n  \"break_minutes\": 15,\n  \"user_ids\": [\n    \"{{admin_user_id}}\"\n  ],\n  \"team_ids\": [\n    \"{{team_id}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) {",
+                  "  const j = pm.response.json(); const d = j.data;",
+                  "  const first = Array.isArray(d) ? d[0] : d;",
+                  "  try { const v = d.id; if (v !== undefined && v !== null) pm.collectionVariables.set('schedule_id', v); } catch (e) {}",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create one-off schedule (today)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/schedules",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "schedules"
+              ]
+            },
+            "description": "A session today with you and the team, so the Attendance folder has student records.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Demo day\",\n  \"kind\": \"one_off\",\n  \"starts_on\": \"{{today}}\",\n  \"start_time\": \"08:00\",\n  \"end_time\": \"20:00\",\n  \"user_ids\": [\n    \"{{admin_user_id}}\"\n  ],\n  \"team_ids\": [\n    \"{{team_id}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Schedules",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/schedules",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "schedules"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Schedule",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/schedules/{{schedule_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "schedules",
+                "{{schedule_id}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update schedule",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/schedules/{{schedule_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "schedules",
+                "{{schedule_id}}"
+              ]
+            },
+            "description": "Future sessions are regenerated; past ones keep their snapshot.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Morning cohort\",\n  \"kind\": \"recurring\",\n  \"days\": [\n    0,\n    1,\n    2,\n    3\n  ],\n  \"start_time\": \"09:30\",\n  \"end_time\": \"13:00\",\n  \"starts_on\": \"{{today}}\",\n  \"user_ids\": [\n    \"{{admin_user_id}}\"\n  ],\n  \"team_ids\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Calendar",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/schedules/calendar?from={{today}}&to={{next_week_date}}&audience=everyone",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "schedules",
+                "calendar"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "{{today}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{next_week_date}}"
+                },
+                {
+                  "key": "audience",
+                  "value": "everyone"
+                }
+              ]
+            },
+            "description": "Saves the next session that hasn't started in `session_id` (started sessions can't be cancelled)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code < 300) {",
+                  "  const j = pm.response.json(); const d = j.data;",
+                  "  const first = Array.isArray(d) ? d[0] : d;",
+                  "  try { const v = (d.find((x) => new Date(x.starts_at) > new Date()) || first).id; if (v !== undefined && v !== null) pm.collectionVariables.set('session_id', v); } catch (e) {}",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My sessions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/my/sessions?from={{today}}&to={{next_week_date}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "my",
+                "sessions"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "{{today}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{next_week_date}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancel a session",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/sessions/{{session_id}}/cancel",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "sessions",
+                "{{session_id}}",
+                "cancel"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Public holiday\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Restore a session",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/sessions/{{session_id}}/restore",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "sessions",
+                "{{session_id}}",
+                "restore"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Holidays",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/holidays",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "holidays"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add holiday",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/holidays",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "holidays"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"{{next_month_date}}\",\n  \"name\": \"Company day off\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) {",
+                  "  const j = pm.response.json(); const d = j.data;",
+                  "  const first = Array.isArray(d) ? d[0] : d;",
+                  "  try { const v = d.id; if (v !== undefined && v !== null) pm.collectionVariables.set('holiday_id', v); } catch (e) {}",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Absences",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/absences",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "absences"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add absence",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/absences",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "absences"
+              ]
+            },
+            "description": "type: leave, sick, absence. Excused days don't count as absent.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": \"{{admin_user_id}}\",\n  \"type\": \"leave\",\n  \"starts_on\": \"{{next_month_date}}\",\n  \"ends_on\": \"{{next_month_date}}\",\n  \"reason\": \"Family trip\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) {",
+                  "  const j = pm.response.json(); const d = j.data;",
+                  "  const first = Array.isArray(d) ? d[0] : d;",
+                  "  try { const v = d.id; if (v !== undefined && v !== null) pm.collectionVariables.set('absence_id', v); } catch (e) {}",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Attendance",
+      "description": "Presence events → per-session records (on time / late / partial / absent), corrections.",
+      "item": [
+        {
+          "name": "Report presence (client)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/attendance/presence",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "attendance",
+                "presence"
+              ]
+            },
+            "description": "type: joined, heartbeat, left, break_started, break_ended, idle_started, idle_ended. In the office the world server sends these instead.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"joined\",\n  \"connection_id\": \"postman-1\",\n  \"source\": \"web\",\n  \"event_id\": \"{{$guid}}\",\n  \"client_time\": \"{{$isoTimestamp}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Day view (admin)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/attendance?date={{today}}&team=&role=&status=",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "attendance"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{today}}"
+                },
+                {
+                  "key": "team",
+                  "value": ""
+                },
+                {
+                  "key": "role",
+                  "value": ""
+                },
+                {
+                  "key": "status",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Saves a student's record in `record_id`. Corrections are only for students' records."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code < 300) {",
+                  "  const j = pm.response.json(); const d = j.data;",
+                  "  const first = Array.isArray(d) ? d[0] : d;",
+                  "  try { const v = (d.find((r) => r.member.role === 'student') || first).id; if (v !== undefined && v !== null) pm.collectionVariables.set('record_id', v); } catch (e) {}",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Students day view",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/attendance/students?date={{today}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "attendance",
+                "students"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{today}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Record details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/attendance/records/{{record_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "attendance",
+                "records",
+                "{{record_id}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Adjust record",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/attendance/records/{{record_id}}/adjust",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "attendance",
+                "records",
+                "{{record_id}}",
+                "adjust"
+              ]
+            },
+            "description": "status: scheduled, on_time, late, absent, partial, excused, pending_review. Audited.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Connection issue confirmed\",\n  \"status\": \"on_time\",\n  \"first_join\": \"09:05\",\n  \"connected_minutes\": 230\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Request correction",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/attendance/records/{{record_id}}/correction-requests",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "attendance",
+                "records",
+                "{{record_id}}",
+                "correction-requests"
+              ]
+            },
+            "description": "A mentor/admin of the session asks for a student's record to be fixed; another admin approves.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Student was in the room from 9:00\",\n  \"status\": \"on_time\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) {",
+                  "  const j = pm.response.json(); const d = j.data;",
+                  "  const first = Array.isArray(d) ? d[0] : d;",
+                  "  try { const v = d.id; if (v !== undefined && v !== null) pm.collectionVariables.set('correction_id', v); } catch (e) {}",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Correction requests",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/attendance/correction-requests",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "attendance",
+                "correction-requests"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code < 300) {",
+                  "  const j = pm.response.json(); const d = j.data;",
+                  "  const first = Array.isArray(d) ? d[0] : d;",
+                  "  try { const v = first.id; if (v !== undefined && v !== null) pm.collectionVariables.set('correction_id', v); } catch (e) {}",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Approve correction",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/attendance/correction-requests/{{correction_id}}/approve",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "attendance",
+                "correction-requests",
+                "{{correction_id}}",
+                "approve"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Checked the logs\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reject correction",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/attendance/correction-requests/{{correction_id}}/reject",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "attendance",
+                "correction-requests",
+                "{{correction_id}}",
+                "reject"
+              ]
+            },
+            "description": "Only pending requests: after Approve above this answers 409 correction_not_pending.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"No evidence found\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "My attendance (month)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/my/attendance?month={{month}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "my",
+                "attendance"
+              ],
+              "query": [
+                {
+                  "key": "month",
+                  "value": "{{month}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Export day (CSV)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/attendance/export?date={{today}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "attendance",
+                "export"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{today}}"
+                }
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dashboards & reports",
+      "description": "Admin overview, my day, period reports, CSV export, scheduled emails.",
+      "item": [
+        {
+          "name": "Admin overview",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/dashboard/overview",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboard",
+                "overview"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My day",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/dashboard/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboard",
+                "me"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Attendance report",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reports/attendance?period=weekly&date={{today}}&team=&role=&member=",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "attendance"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "weekly"
+                },
+                {
+                  "key": "date",
+                  "value": "{{today}}"
+                },
+                {
+                  "key": "team",
+                  "value": ""
+                },
+                {
+                  "key": "role",
+                  "value": ""
+                },
+                {
+                  "key": "member",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "period: daily, weekly, monthly."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Export report (CSV)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reports/attendance/export?period=monthly&date={{today}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "attendance",
+                "export"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "monthly"
+                },
+                {
+                  "key": "date",
+                  "value": "{{today}}"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Scheduled emails",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reports/schedules",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "schedules"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Schedule an email report",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/reports/schedules",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "schedules"
+              ]
+            },
+            "description": "Sent by `php artisan reports:send` (scheduled).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"frequency\": \"weekly\",\n  \"recipients\": [\n    \"owner@example.com\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) {",
+                  "  const j = pm.response.json(); const d = j.data;",
+                  "  const first = Array.isArray(d) ? d[0] : d;",
+                  "  try { const v = d.id; if (v !== undefined && v !== null) pm.collectionVariables.set('report_schedule_id', v); } catch (e) {}",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Messages",
+      "description": "Channels by audience/team, direct messages, unread counts. Live updates over Reverb.",
+      "item": [
+        {
+          "name": "Conversations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/messages/conversations",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "messages",
+                "conversations"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code < 300) {",
+                  "  const j = pm.response.json(); const d = j.data;",
+                  "  const first = Array.isArray(d) ? d[0] : d;",
+                  "  try { const v = first.id; if (v !== undefined && v !== null) pm.collectionVariables.set('conversation_id', v); } catch (e) {}",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create channel",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/messages/channels",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "messages",
+                "channels"
+              ]
+            },
+            "description": "audience: everyone, mentors, students; or `team` (team slug).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"announcements\",\n  \"description\": \"News for everyone\",\n  \"audience\": \"everyone\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) {",
+                  "  const j = pm.response.json(); const d = j.data;",
+                  "  const first = Array.isArray(d) ? d[0] : d;",
+                  "  try { const v = d.id; if (v !== undefined && v !== null) pm.collectionVariables.set('conversation_id', v); } catch (e) {}",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update channel",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/messages/channels/{{conversation_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "messages",
+                "channels",
+                "{{conversation_id}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Company news\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "People I can message",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/messages/people",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "messages",
+                "people"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code < 300) {",
+                  "  const j = pm.response.json(); const d = j.data;",
+                  "  const first = Array.isArray(d) ? d[0] : d;",
+                  "  try { const v = first.id; if (v !== undefined && v !== null) pm.collectionVariables.set('person_id', v); } catch (e) {}",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Start direct message",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/messages/direct",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "messages",
+                "direct"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": \"{{person_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Send message",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/messages/conversations/{{conversation_id}}/messages",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "messages",
+                "conversations",
+                "{{conversation_id}}",
+                "messages"
+              ]
+            },
+            "description": "`client_id` makes retries safe (same id = same message).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"Hello team 👋\",\n  \"client_id\": \"{{$guid}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code < 300) {",
+                  "  const j = pm.response.json(); const d = j.data;",
+                  "  const first = Array.isArray(d) ? d[0] : d;",
+                  "  try { const v = d.id; if (v !== undefined && v !== null) pm.collectionVariables.set('message_id', v); } catch (e) {}",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Messages",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/messages/conversations/{{conversation_id}}/messages",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "messages",
+                "conversations",
+                "{{conversation_id}}",
+                "messages"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mark as read",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/messages/conversations/{{conversation_id}}/read",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "messages",
+                "conversations",
+                "{{conversation_id}}",
+                "read"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Unread counts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/messages/unread",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "messages",
+                "unread"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Edit message",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/messages/{{message_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "messages",
+                "{{message_id}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"Hello team! (edited)\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Office (world & media)",
+      "description": "Map + people for the canvas, world-server tickets, LiveKit media tokens.",
+      "item": [
+        {
+          "name": "Office state",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/workspaces/{{workspace}}/world",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "workspaces",
+                "{{workspace}}",
+                "world"
+              ]
+            },
+            "description": "Map, rooms you can enter, world server URL."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "World ticket",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/workspaces/{{workspace}}/world/ticket",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "workspaces",
+                "{{workspace}}",
+                "world",
+                "ticket"
+              ]
+            },
+            "description": "Short-lived signed ticket for the world WebSocket: send `{type:'auth', ticket}` as the first message."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200 or 201', () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+                  "if (pm.response.code < 300) {",
+                  "  const j = pm.response.json(); const d = j.data;",
+                  "  const first = Array.isArray(d) ? d[0] : d;",
+                  "  try { const v = d.ticket; if (v !== undefined && v !== null) pm.collectionVariables.set('world_ticket', v); } catch (e) {}",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Media token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/media/token",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "media",
+                "token"
+              ]
+            },
+            "description": "`pass` comes from the world server (`media` message) when you join a conversation. Returns the LiveKit url + token. 503 if LiveKit isn't configured.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pass\": \"{{media_pass}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Audit log",
+      "description": "Who did what (admin).",
+      "item": [
+        {
+          "name": "Audit log",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/audit-logs?filter[action]=&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "audit-logs"
+              ],
+              "query": [
+                {
+                  "key": "filter[action]",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Internal (world server → API)",
+      "description": "Called by the world server only, with `Authorization: Bearer {{world_service_key}}` (WORLD_SERVICE_KEY in .env).",
+      "item": [
+        {
+          "name": "Workspace for the world server",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/internal/world/workspaces/{{workspace_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "internal",
+                "world",
+                "workspaces",
+                "{{workspace_id}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Presence batch",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/internal/world/presence",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "internal",
+                "world",
+                "presence"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"events\": [\n    {\n      \"event_id\": \"{{$guid}}\",\n      \"user_id\": \"{{admin_user_id}}\",\n      \"organization_id\": \"{{organization_id}}\",\n      \"connection_id\": \"world-postman-1\",\n      \"type\": \"heartbeat\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Media left batch",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/internal/world/media/left",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "internal",
+                "world",
+                "media",
+                "left"
+              ]
+            },
+            "description": "Queues removing the member from that LiveKit room.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"events\": [\n    {\n      \"user_id\": \"{{admin_user_id}}\",\n      \"organization_id\": \"{{organization_id}}\",\n      \"workspace_id\": \"{{workspace_id}}\",\n      \"space\": \"near-00000000-0000-4000-8000-000000000000\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{world_service_key}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Z. Clean up",
+      "description": "Deletes, revokes and sign-outs from every module, in a safe order. Run last.",
+      "item": [
+        {
+          "name": "Messages: Delete message",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/messages/{{message_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "messages",
+                "{{message_id}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Messages: Archive channel",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/messages/channels/{{conversation_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "messages",
+                "channels",
+                "{{conversation_id}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Dashboards & reports: Stop email report",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reports/schedules/{{report_schedule_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "schedules",
+                "{{report_schedule_id}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Schedules: Remove absence",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/absences/{{absence_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "absences",
+                "{{absence_id}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Schedules: Remove holiday",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/holidays/{{holiday_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "holidays",
+                "{{holiday_id}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Schedules: Delete schedule",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/schedules/{{schedule_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "schedules",
+                "{{schedule_id}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Access links: Revoke link",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/access-links/{{access_link_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "access-links",
+                "{{access_link_id}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Members & teams: Revoke invitation",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/invitations/{{invitation_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "invitations",
+                "{{invitation_id}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Members & teams: Remove member",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/members/{{member_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "members",
+                "{{member_id}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Left the program.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Members & teams: Delete team",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/teams/{{team}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "teams",
+                "{{team}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Workspaces & rooms: Delete room",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/workspaces/{{workspace}}/rooms/{{room}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "workspaces",
+                "{{workspace}}",
+                "rooms",
+                "{{room}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Workspaces & rooms: Delete workspace",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/workspaces/{{workspace}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "workspaces",
+                "{{workspace}}"
+              ]
+            },
+            "description": "Careful: removes its rooms too."
+          }
+        },
+        {
+          "name": "Auth: Sign out one session",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/auth/sessions/{{other_session_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "sessions",
+                "{{other_session_id}}"
+              ]
+            },
+            "description": "Set `other_session_id` to a session from the list (not the current one)."
+          }
+        },
+        {
+          "name": "Auth: Sign out (this token)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/auth/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
+            },
+            "description": "Revokes the current token. Sign in again afterwards."
+          }
+        }
+      ]
+    }
+  ]
+}

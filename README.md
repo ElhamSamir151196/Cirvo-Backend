@@ -83,6 +83,22 @@ Useful URLs (local):
 | `/docs/api` | Interactive API documentation |
 | `/telescope` | Requests, queries, jobs, exceptions (local only) |
 
+### 3. Postman collection
+
+`docs/postman/Cirvo.postman_collection.json` covers every endpoint (120 requests, one folder per module) and
+`docs/postman/Cirvo.local.postman_environment.json` holds the local settings.
+
+1. Postman → **Import** both files, pick the **Cirvo local** environment and fill `super_password`,
+   `admin_password` (and `world_service_key` = `WORLD_SERVICE_KEY` for the Internal folder).
+2. Create the platform admin with the same phone/password: `php artisan cirvo:super-admin`.
+3. Run **0. Getting started**: registers a company, approves it as the super admin and signs in as its admin.
+   Tokens and ids (`token`, `organization`, `workspace`, `room_id`…) are saved automatically for the next requests.
+4. Open any module folder. **Z. Clean up** holds the deletes and sign-outs, so the whole collection can run in order.
+
+Values that only arrive by SMS (OTP code, invitation token) are copied from `storage/logs/laravel.log` (`[SMS] to …`).
+On a fresh database the full run answers 114/120 OK; the other 6 are business rules shown on purpose
+(wrong OTP, company already approved, resend too soon, guest / correction already decided, media pass from the world server).
+
 ## Project structure (modular monolith)
 
 ```
