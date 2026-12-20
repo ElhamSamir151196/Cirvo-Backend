@@ -137,3 +137,16 @@ For example, when an SMS provider is connected, set `SMS_DRIVER` and its keys, a
 
 The single-server Docker setup with Redis, Reverb and its own domain (for a paid VPS) is in
 [DEPLOY.md](DEPLOY.md).
+
+## Railway instead of Render
+
+The same image runs on Railway (https://railway.com). Its trial needs no card, but after 30 days
+the free plan gives only $1 of usage a month, so turn on **Serverless** (sleep when idle) there.
+
+1. New Project → **Deploy from GitHub repo** → `Cirvo-Backend`. `railway.json` picks the Dockerfile
+   and the `/up` health check.
+2. Service → **Variables**: add the same variables as `render.yaml`. For `APP_KEY`,
+   `WORLD_TICKET_SECRET` and `WORLD_SERVICE_KEY` use the value `${{secret(32)}}`.
+3. Service → **Settings → Networking → Generate Domain** (port `8080`). The start script reads
+   `RAILWAY_PUBLIC_DOMAIN` for `APP_URL` and the world address, and Railway sets `PORT`.
+4. Point Vercel's `VITE_API_URL` at `https://<domain>/api/v1` as in step 4.

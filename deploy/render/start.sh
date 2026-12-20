@@ -1,5 +1,5 @@
 #!/bin/sh
-# Starts everything in one container (Render free web service): migrations and seeders, then the
+# Starts everything in one container (a Render or Railway web service): migrations and seeders, then the
 # world server, the queue worker and the scheduler in the background, and the API in the foreground.
 set -e
 cd /app
@@ -12,11 +12,13 @@ case "${APP_KEY:-}" in
   ????????????????????????????????????????????=) export APP_KEY="base64:$APP_KEY" ;;
 esac
 
-# Addresses: Render sets RENDER_EXTERNAL_URL / RENDER_EXTERNAL_HOSTNAME for the service.
-export APP_URL="${APP_URL:-${RENDER_EXTERNAL_URL:-http://localhost:$PORT}}"
-if [ -n "${RENDER_EXTERNAL_HOSTNAME:-}" ]; then
-  export WORLD_URL="${WORLD_URL:-wss://$RENDER_EXTERNAL_HOSTNAME/world}"
+# Addresses: Render sets RENDER_EXTERNAL_HOSTNAME and Railway sets RAILWAY_PUBLIC_DOMAIN.
+PUBLIC_HOST="${RENDER_EXTERNAL_HOSTNAME:-${RAILWAY_PUBLIC_DOMAIN:-}}"
+if [ -n "$PUBLIC_HOST" ]; then
+  export APP_URL="${APP_URL:-https://$PUBLIC_HOST}"
+  export WORLD_URL="${WORLD_URL:-wss://$PUBLIC_HOST/world}"
 else
+  export APP_URL="${APP_URL:-http://localhost:$PORT}"
   export WORLD_URL="${WORLD_URL:-ws://localhost:$PORT/world}"
 fi
 
