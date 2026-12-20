@@ -140,13 +140,38 @@ The single-server Docker setup with Redis, Reverb and its own domain (for a paid
 
 ## Railway instead of Render
 
-The same image runs on Railway (https://railway.com). Its trial needs no card, but after 30 days
-the free plan gives only $1 of usage a month, so turn on **Serverless** (sleep when idle) there.
+The same image runs on Railway (https://railway.com). This is the setup that is live now:
+https://cirvo-backend-production.up.railway.app
 
-1. New Project → **Deploy from GitHub repo** → `Cirvo-Backend`. `railway.json` picks the Dockerfile
-   and the `/up` health check.
-2. Service → **Variables**: add the same variables as `render.yaml`. For `APP_KEY`,
-   `WORLD_TICKET_SECRET` and `WORLD_SERVICE_KEY` use the value `${{secret(32)}}`.
-3. Service → **Settings → Networking → Generate Domain** (port `8080`). The start script reads
-   `RAILWAY_PUBLIC_DOMAIN` for `APP_URL` and the world address, and Railway sets `PORT`.
-4. Point Vercel's `VITE_API_URL` at `https://<domain>/api/v1` as in step 4.
+Railway's trial gives $5 for 30 days and needs no card. After that the free plan gives only $1 of
+usage a month, which is not enough for a container that runs all the time (the queue worker polls
+the database, so the **Serverless** sleep mode never kicks in). Plan the next host before the trial
+ends.
+
+Railway no longer reads a `railway.json` file for new services, so every setting below is made in
+the dashboard.
+
+1. https://railway.com/new → sign in with GitHub → **Empty project**.
+2. **Create → GitHub Repository** → paste `https://github.com/ElhamSamir151196/Cirvo-Backend` →
+   **Deploy Repo**. The service is created with its changes staged; do not deploy yet.
+3. Service → **Settings**:
+   - **Build → Builder**: `Dockerfile` (the default, Railpack, does not use our Dockerfile).
+   - **Deploy → Healthcheck**: path `/up`.
+   - **Networking → Generate Domain**. Railway sets `PORT` and `RAILWAY_PUBLIC_DOMAIN`; the start
+     script uses them for `APP_URL` and the world address (`wss://<domain>/world`).
+   - **Region**: EU West (Amsterdam), close to the Neon database in Frankfurt.
+4. Service → **Variables → Raw Editor**: paste the same variables as `render.yaml`. For the
+   generated secrets use Railway's template function:
+
+   ```
+   APP_KEY=${{secret(32)}}
+   WORLD_TICKET_SECRET=${{secret(48)}}
+   WORLD_SERVICE_KEY=${{secret(48)}}
+   ```
+
+   Type the private values yourself (`DB_URL` from Neon with pooling off, mail, admin, LiveKit).
+5. Press **Deploy** on the staged changes and watch **Deployments → View logs** until `/up`
+   answers.
+6. Vercel → `VITE_API_URL=https://<domain>/api/v1` → **Redeploy** (as in step 4 above).
+
+Every push to `main` deploys again. SMS texts (codes, invitation links) appear in the deploy logs.
