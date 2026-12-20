@@ -20,6 +20,14 @@ return Application::configure(basePath: dirname(__DIR__))
     // Realtime (Reverb): private channels authorize like the API, with the bearer token and the tenant header.
     ->withBroadcasting(__DIR__.'/../routes/channels.php', ['prefix' => 'api/v1', 'middleware' => ['api', 'auth:sanctum', 'organization']])
     ->withMiddleware(function (Middleware $middleware): void {
+        // Behind a reverse proxy (production: Caddy) trust its X-Forwarded-* headers, so rate limits
+        // see the visitor's IP and URLs use https. Comma-separated IPs/ranges or "*"; empty = trust none.
+        $proxies = (string) env('TRUSTED_PROXIES', '');
+
+        if ($proxies !== '') {
+            $middleware->trustProxies(at: $proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
+        }
+
         // Order matters (Chain of Responsibility): force JSON first, then pick the language.
         $middleware->api(prepend: [
             ForceJsonResponse::class,

@@ -714,10 +714,10 @@
                 "reset"
               ]
             },
-            "description": "Put the real code from the SMS. Wrong codes are limited.",
+            "description": "Put the real code from the SMS (with OTP_TEST_MODE=true it is OTP_TEST_CODE, 1234). Wrong codes are limited. `revoke_other_sessions: true` also signs out every other device, including this collection's saved `token`.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"phone\": \"{{admin_phone}}\",\n  \"code\": \"1234\",\n  \"password\": \"{{admin_password}}\",\n  \"password_confirmation\": \"{{admin_password}}\",\n  \"revoke_other_sessions\": true\n}",
+              "raw": "{\n  \"phone\": \"{{admin_phone}}\",\n  \"code\": \"1234\",\n  \"password\": \"{{admin_password}}\",\n  \"password_confirmation\": \"{{admin_password}}\",\n  \"revoke_other_sessions\": false\n}",
               "options": {
                 "raw": {
                   "language": "json"

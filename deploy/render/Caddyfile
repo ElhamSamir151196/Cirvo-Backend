@@ -1,0 +1,21 @@
+# Single-container setup (Render): FrankenPHP serves the API on $PORT and forwards /world to the
+# world server inside the same container. Render terminates HTTPS in front of it.
+{
+	frankenphp
+	auto_https off
+	admin off
+}
+
+:{$PORT:10000} {
+	root * /app/public
+	encode zstd gzip
+
+	# Virtual office world server (WebSocket + /world/health).
+	handle_path /world* {
+		reverse_proxy 127.0.0.1:8090
+	}
+
+	handle {
+		php_server
+	}
+}

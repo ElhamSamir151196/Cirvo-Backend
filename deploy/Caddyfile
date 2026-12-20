@@ -1,0 +1,20 @@
+# Edge proxy: HTTPS for both domains (certificates are issued and renewed automatically).
+
+{$API_DOMAIN} {
+	encode zstd gzip
+
+	# Realtime messages (Laravel Reverb WebSocket).
+	handle /app/* {
+		reverse_proxy reverb:8080
+	}
+
+	# Everything else: the Laravel API.
+	handle {
+		reverse_proxy app:80
+	}
+}
+
+# Virtual office world server (WebSocket + /health).
+{$WORLD_DOMAIN} {
+	reverse_proxy world:8090
+}

@@ -1,0 +1,87 @@
+# Render Blueprint: the Cirvo API and world server as one free web service (guide: DEPLOY-RENDER.md).
+# Render → New → Blueprint → this repository. Values marked `sync: false` are asked for on creation;
+# `generateValue` secrets are created by Render and never leave it.
+services:
+  - type: web
+    name: cirvo-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /up
+    autoDeployTrigger: commit
+    envVars:
+      - key: APP_NAME
+        value: Cirvo
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_KEY
+        generateValue: true
+      # info: while SMS_DRIVER=log, every SMS (invitation links, codes) is printed in Render → Logs.
+      - key: LOG_LEVEL
+        value: info
+      - key: TELESCOPE_ENABLED
+        value: "false"
+
+      # Neon Postgres: the connection string from the Neon dashboard (direct, not pooled).
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_URL
+        sync: false
+      - key: DB_SSLMODE
+        value: require
+
+      # The website / app on Vercel: CORS and the world server's allowed origin.
+      - key: FRONTEND_URL
+        value: https://cirvo-puce.vercel.app
+
+      # Gmail SMTP with an App Password.
+      - key: MAIL_MAILER
+        value: smtp
+      - key: MAIL_HOST
+        value: smtp.gmail.com
+      - key: MAIL_PORT
+        value: "587"
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
+      - key: MAIL_FROM_ADDRESS
+        sync: false
+      - key: MAIL_FROM_NAME
+        value: Cirvo
+      - key: CONTACT_NOTIFY_EMAIL
+        sync: false
+
+      # Platform super admin, created on start (php artisan db:seed).
+      - key: ADMIN_PHONE_NUMBER
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+
+      # No SMS provider yet: every password reset code is OTP_TEST_CODE. Turn off when SMS is live.
+      - key: SMS_DRIVER
+        value: log
+      - key: OTP_TEST_MODE
+        value: "true"
+      - key: OTP_TEST_CODE
+        value: "1234"
+
+      # World server (inside the same container, at wss://<service>.onrender.com/world).
+      - key: WORLD_TICKET_SECRET
+        generateValue: true
+      - key: WORLD_SERVICE_KEY
+        generateValue: true
+
+      # Audio / video: LiveKit Cloud → project → Settings → API Keys.
+      - key: MEDIA_DRIVER
+        value: livekit
+      - key: LIVEKIT_URL
+        sync: false
+      - key: LIVEKIT_API_KEY
+        sync: false
+      - key: LIVEKIT_API_SECRET
+        sync: false
