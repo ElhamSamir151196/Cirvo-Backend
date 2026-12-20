@@ -139,6 +139,17 @@ return [
         'ttl_minutes' => (int) env('OTP_TTL_MINUTES', 10),
         'max_attempts' => (int) env('OTP_MAX_ATTEMPTS', 5),
         'resend_seconds' => (int) env('OTP_RESEND_SECONDS', 60),
+
+        // Test mode: every code is the fixed test code instead of a random one, so the
+        // flow can be used before an SMS provider is connected. Never leave it on once
+        // real SMS is live: anyone who knows a phone number could reset its password.
+        // test_phones (comma separated, +E.164) limits it to those numbers; empty = all.
+        'test_mode' => (bool) env('OTP_TEST_MODE', false),
+        'test_code' => (string) env('OTP_TEST_CODE', '1234'),
+        'test_phones' => array_values(array_filter(array_map(
+            static fn (string $phone): string => preg_replace('/[\s-]/', '', $phone) ?? '',
+            explode(',', (string) env('OTP_TEST_PHONES', '')),
+        ))),
     ],
 
 ];

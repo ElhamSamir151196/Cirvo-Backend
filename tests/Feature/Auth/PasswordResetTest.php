@@ -5,6 +5,7 @@ use App\Modules\Auth\Models\OtpCode;
 use App\Modules\Organization\Models\Organization;
 use App\Shared\Integrations\Sms\Jobs\SendSmsJob;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
@@ -159,4 +160,35 @@ it('sends the SMS in the user\'s language', function () {
 
     Queue::assertPushed(SendSmsJob::class, fn (SendSmsJob $job) => str_contains($job->message->text, 'رمز')
         && $job->message->isUnicode());
+});
+
+it('uses the fixed test code in OTP test mode', function () {
+    config(['auth.otp.test_mode' => true, 'auth.otp.test_code' => '1234']);
+
+    $this->postJson('/api/v1/auth/password/forgot', ['phone' => '01001234567'])->assertOk();
+
+    expect(sentCode())->toBe('1234');
+    $this->postJson('/api/v1/auth/password/reset', resetPayload('1234'))->assertOk();
+    expect(Hash::check('brand-new-pass', $this->user->fresh()->password))->toBeTrue();
+});
+
+it('limits OTP test mode to the listed phones', function () {
+    config(['auth.otp.test_mode' => true, 'auth.otp.test_code' => '1234', 'auth.otp.test_phones' => ['+201009999999']]);
+    Log::spy();
+
+    $this->postJson('/api/v1/auth/password/forgot', ['phone' => '01001234567'])->assertOk();
+
+    Log::shouldNotHaveReceived('warning');
+    expect(sentCode())->toMatch('/^\d{4}$/');
+});
+
+it('ignores a test code with the wrong length and sends a random one', function () {
+    config(['auth.otp.test_mode' => true, 'auth.otp.test_code' => '12']);
+    Log::spy();
+
+    $this->postJson('/api/v1/auth/password/forgot', ['phone' => '01001234567'])->assertOk();
+
+    Log::shouldHaveReceived('error')->once();
+    Log::shouldNotHaveReceived('warning');
+    expect(sentCode())->toMatch('/^\d{4}$/');
 });

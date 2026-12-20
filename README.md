@@ -308,6 +308,13 @@ the header is optional. Responses: `organization_required` (400), `organization_
 implementing `SmsGateway` + one `create{Name}Driver()` method in `SmsManager`. SMS are sent from a
 queued job with 3 retries.
 
+**OTP test mode (before an SMS provider is connected).** With `OTP_TEST_MODE=true` every reset code is
+`OTP_TEST_CODE` (default `1234`, must be `OTP_LENGTH` digits) instead of a random one, so the reset flow can be
+used on a deployed site while `SMS_DRIVER=log`. Everything else stays the same: expiry, single use, 5 tries,
+resend cooldown. `OTP_TEST_PHONES=+201001234567,+201112223334` limits it to those numbers (empty = every
+phone). Each fixed code is logged as a warning. **Turn it off as soon as real SMS works**: while it is on,
+anyone who knows a phone number can reset that account's password.
+
 ## Members, invitations, teams, settings & audit log (Phase 2)
 
 All endpoints below are tenant routes (`auth:sanctum` + `organization`) unless marked public.

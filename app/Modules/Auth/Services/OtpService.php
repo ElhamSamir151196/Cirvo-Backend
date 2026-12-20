@@ -7,6 +7,7 @@ use App\Modules\Auth\Exceptions\InvalidOtp;
 use App\Modules\Auth\Models\OtpCode;
 use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Issues and verifies one-time codes (SRS §4.2: expire, single-use, attempt-limited).
@@ -15,6 +16,7 @@ use Illuminate\Database\Eloquent\Builder;
  * - Issuing a new code invalidates older unused codes for the same phone + purpose.
  * - Each wrong guess is counted atomically; after max_attempts the code is burned.
  * - A correct code is consumed atomically, so it can never be used twice (even by parallel requests).
+ * - Test mode (auth.otp.test_mode) issues the fixed test code instead, until an SMS provider is connected.
  */
 final class OtpService
 {
@@ -24,7 +26,8 @@ final class OtpService
     public function issue(string $phone, OtpPurpose $purpose, ?string $ip = null): string
     {
         $length = (int) $this->config->get('auth.otp.length', 4);
-        $code = str_pad((string) random_int(0, (10 ** $length) - 1), $length, '0', STR_PAD_LEFT);
+        $code = $this->testCodeFor($phone, $length)
+            ?? str_pad((string) random_int(0, (10 ** $length) - 1), $length, '0', STR_PAD_LEFT);
 
         $this->pending($phone, $purpose)->update(['expires_at' => now()]);
 
@@ -69,6 +72,32 @@ final class OtpService
         if ($consumed !== 1) {
             throw new InvalidOtp;
         }
+    }
+
+    /** The fixed test code when test mode applies to this phone, otherwise null. */
+    private function testCodeFor(string $phone, int $length): ?string
+    {
+        if (! $this->config->get('auth.otp.test_mode')) {
+            return null;
+        }
+
+        $phones = (array) $this->config->get('auth.otp.test_phones', []);
+
+        if ($phones !== [] && ! in_array($phone, $phones, true)) {
+            return null;
+        }
+
+        $code = (string) $this->config->get('auth.otp.test_code');
+
+        if (preg_match('/^\d{'.$length.'}$/', $code) !== 1) {
+            Log::error('OTP test mode is on but OTP_TEST_CODE is not '.$length.' digits; a random code was used.');
+
+            return null;
+        }
+
+        Log::warning('OTP test mode: the fixed test code was issued instead of a random one.');
+
+        return $code;
     }
 
     /** @return Builder<OtpCode> */
