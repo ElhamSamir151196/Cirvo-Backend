@@ -424,7 +424,7 @@ server disconnects them within 30 seconds).
 | `GET /api/v1/access-links` | access_links.manage | Table rows (`status`: active/used/expired/revoked, `uses_count`/`max_uses`, `pending_guests_count`), `meta.stats` = `active`, `guests_this_month`, `revoked`; filters `type`, `status=active\|inactive` |
 | `POST /api/v1/access-links` | access_links.manage | `type`, `workspace_id`, `room_id?`, `name?`; guest: `expires_at`, `max_uses`, `requires_approval?`, `permissions.{microphone,camera,screen_share,chat}`; passwordless: `user_id`, `expires_in_minutes`, `send_sms?` → `{link, url}` |
 | `DELETE /api/v1/access-links/{id}` | access_links.manage | Revoke (optional `reason`) |
-| `GET /api/v1/access-links/{id}/guests` · `POST …/guests/{guest}/approve` · `/deny` | access_links.manage | Host approval |
+| `GET /api/v1/access-links/{id}/guests` · `POST …/guests/{guest}/approve` · `/deny` | access_links.manage | Host approval; `is_inside` = the guest is in the room right now (`approved` only means they were let in) |
 | `GET /api/v1/guest-links/{token}` | public | Preview: organization, workspace, room, features, `requires_approval`, `spots_left` |
 | `POST /api/v1/guest-links/{token}/join` | public | `display_name` → `guest` (`approved` or `pending`) + guest `token` |
 | `GET /api/v1/guest-session` | header `X-Guest-Token` | The guest's session (poll while `pending`); `permissions` = what both the link and the room allow |
@@ -656,14 +656,14 @@ role, organization, workspace and the enterable room ids. Without a configured s
 connections that answer its pings, at the organization's heartbeat interval), `left` and `idle_started` /
 `idle_ended` in batches to `POST /internal/world/presence`. They are stored by `RecordPresenceAction`
 (Phase 5) with the **server's clock**, source `world`, one `connection_id` per WebSocket. Each event's
-`event_id` makes retries safe. Signals for people who are no longer active members are ignored. Being
+`event_id` makes retries safe. Signals for people who are no longer active members are ignored; for guests only "in the room now" is kept. Being
 in the office is now what feeds attendance, the dashboards and "Present now".
 
 | Endpoint | Auth | Notes |
 |---|---|---|
 | `GET /api/v1/workspaces/{slug}/world` | `office.enter` | The office model with `can_enter` per room |
 | `POST /api/v1/workspaces/{slug}/world/ticket` | `office.enter` | One-time ticket + world server `url`; 20 per minute |
-| `GET /api/v1/internal/world/workspaces/{id}` | service key | Model + organization + `heartbeat_interval_seconds` + `guests` who may be inside (world server only) |
+| `GET /api/v1/internal/world/workspaces/{id}` | service key | Model + organization + `heartbeat_interval_seconds` + `recording_notice` + `guests` who may be inside (world server only) |
 | `POST /api/v1/internal/world/presence` | service key | `{ events: [{ event_id, user_id, organization_id, connection_id, type }] }`, up to 500 |
 
 Configuration (`config/services.php`, `.env`): `WORLD_URL` (what clients connect to, default
@@ -715,6 +715,43 @@ Configuration (`config/media.php`, `.env`): `LIVEKIT_URL` (`wss://…` from Live
 `ws://localhost:7880` for `livekit-server --dev`), `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, and
 optionally `MEDIA_TOKEN_TTL` (seconds, default 900). The queue worker must run for removals
 (`php artisan queue:work`).
+
+## Recordings & Google Drive (Phase 10)
+
+SRS §8. The host's browser makes the recording and uploads it **directly to the organization's own Google
+Drive**; video never passes through this API, which opens the upload and keeps track of it.
+
+**Drive connection.** One Google account per organization (OAuth 2.0, offline access). The scope is
+`drive.file`: Cirvo only sees files and folders it created. Tokens are encrypted in the database and never
+sent to clients. The OAuth `state` works once, for the admin and organization that started. Files go to
+`{folder} / {organization} / {year} / {month}` and are never made public.
+
+**Upload.** `POST /recordings/{id}/upload` returns a Google resumable upload URL and how many bytes Drive
+has. It is safe to repeat: a finished file is found again by the recording's id and never uploaded twice.
+
+| Endpoint | Permission | Notes |
+|---|---|---|
+| `GET /api/v1/recordings` | recordings.view | Newest first. `settings.manage` sees all, others the ones they hosted or took part in |
+| `POST /api/v1/recordings` | recordings.create | `room_id`, `mime_type`; meeting / guest rooms with `features.recording` |
+| `POST …/recordings/{id}/finish` | host | `duration_seconds`, `size_bytes`, `participant_ids` |
+| `PATCH …/recordings/{id}/progress` | host | `uploaded_bytes`, `status?` (uploading / retrying / failed), `error?` |
+| `POST …/recordings/{id}/upload` | host | `status`, `upload_url`, `uploaded_bytes` |
+| `GET /api/v1/drive` | recordings.view | `available`, `status`, `folder`; `email` for admins |
+| `POST /api/v1/drive/connect` · `/drive/callback` | settings.manage | Consent page URL · finish with `code` + `state` |
+| `PATCH` / `DELETE /api/v1/drive` | settings.manage | Change the folder · disconnect |
+
+| Code | Status | When |
+|---|---|---|
+| `recording_not_allowed` | 403 | Recording is off in the room, or its type can't be recorded |
+| `drive_not_connected` · `drive_revoked` | 409 | Keep the file; it uploads after an admin connects Drive |
+| `drive_full` · `drive_denied` | 409 | Google refused the file |
+| `drive_unavailable` | 503 | Google can't be reached: try again |
+| `drive_not_configured` | 503 | No OAuth client on this server |
+
+Configuration (`config/drive.php`): `GOOGLE_DRIVE_CLIENT_ID` and `GOOGLE_DRIVE_CLIENT_SECRET` from Google Cloud
+(enable the Google Drive API, create a **Web application** OAuth client with redirect URI
+`{FRONTEND_URL}/app/drive/callback`). Publish the consent screen: while it is in "Testing", Google ends the
+access after 7 days. Other providers implement `DriveGateway` (`Shared/Integrations/Drive`).
 
 ## Public website: Contact page
 
@@ -773,4 +810,5 @@ CI (`.github/workflows/ci.yml`) runs Pint and Pest against PostgreSQL on every p
 | 7 — Messages (channels by audience and team, direct messages, unread counts, Reverb broadcasting) | ✅ Done |
 | 8 — Virtual office world (generated / Tiled office map, room access, signed world tickets, world server presence → attendance) | ✅ Done |
 | 9 — Media (LiveKit tokens from world passes, proximity and meeting-room conversations, room media settings, removal on leave) | ✅ Done |
+| 10 — Recordings (made in the host's browser, resumable upload straight to the organization's Google Drive, recording notice) | ✅ Done |
 | Website — Contact page messages (public form, honeypot, rate limit, super admin inbox, email to sales) | ✅ Done — awaiting review |

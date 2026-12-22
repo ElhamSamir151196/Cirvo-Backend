@@ -63,6 +63,14 @@ final class GuestAccess
         return $permissions;
     }
 
+    /** What the world server saw of a guest; false when it isn't a guest of this organization. */
+    public function recordPresence(string $guestId, bool $left, int $heartbeatSeconds): bool
+    {
+        // Three missed heartbeats: they are gone, even if nobody said so.
+        return GuestSession::query()->whereKey($guestId)
+            ->update(['present_until' => $left ? null : now()->addSeconds(3 * $heartbeatSeconds)]) > 0;
+    }
+
     /**
      * Guests who may be in a workspace's office right now (the world server disconnects everyone else).
      *

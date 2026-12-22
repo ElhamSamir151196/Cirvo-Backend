@@ -55,4 +55,8 @@ enum AuditAction: string
     case ChannelUpdated = 'channel.updated';
     case ChannelArchived = 'channel.archived';
     case MessageRemoved = 'message.removed';
+    case RecordingStarted = 'recording.started';
+    case DriveConnected = 'drive.connected';
+    case DriveFolderChanged = 'drive.folder_changed';
+    case DriveDisconnected = 'drive.disconnected';
 }

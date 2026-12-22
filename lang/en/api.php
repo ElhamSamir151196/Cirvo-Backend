@@ -150,6 +150,20 @@ return [
         'pass_invalid' => 'This conversation pass is no longer valid. Ask for a new one.',
     ],
 
+    'recordings' => [
+        'not_connected' => 'Connect the organization\'s Google Drive first.',
+        'not_configured' => 'Google Drive isn\'t set up on this server yet.',
+        'state_invalid' => 'This connection request has expired. Start again from Recordings.',
+        'not_allowed' => 'Recording isn\'t allowed in this room.',
+        'connected' => 'Google Drive connected.',
+        'disconnected' => 'Google Drive disconnected.',
+        'folder_changed' => 'New recordings will go to this folder.',
+        'drive_revoked' => 'Google Drive access has ended. Connect it again.',
+        'drive_full' => 'Google Drive is full. Free up space, then retry.',
+        'drive_denied' => 'Google Drive didn\'t allow this. Connect it again and allow access to files.',
+        'drive_unavailable' => 'Google Drive can\'t be reached right now. Try again in a moment.',
+    ],
+
     'world' => [
         'unavailable' => 'The virtual office server is not configured yet.',
     ],

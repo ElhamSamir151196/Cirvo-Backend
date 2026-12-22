@@ -141,6 +141,7 @@ final class OfficeLayout
                 'type' => $room->type->value,
                 'color' => $room->color->value,
                 'is_private' => $room->is_private,
+                'recording' => $room->allowsRecording(),
                 'capacity' => $room->capacity,
                 'area' => $area,
             ];

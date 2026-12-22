@@ -47,6 +47,7 @@ final class TiledMapReader
                 'type' => $room->type->value,
                 'color' => $room->color->value,
                 'is_private' => $room->is_private,
+                'recording' => $room->allowsRecording(),
                 'capacity' => $room->capacity,
                 'area' => array_map('intval', $room->area),
             ])

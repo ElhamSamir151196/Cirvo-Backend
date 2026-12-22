@@ -58,6 +58,12 @@ class Room extends Model
         return ['workspace_id'];
     }
 
+    /** Recording needs one conversation for the whole room (meeting and guest rooms), and to be allowed in its rules. */
+    public function allowsRecording(): bool
+    {
+        return ($this->features['recording'] ?? false) && in_array($this->type, [RoomType::Meeting, RoomType::Guest], true);
+    }
+
     /**
      * @return array<string, mixed>
      */

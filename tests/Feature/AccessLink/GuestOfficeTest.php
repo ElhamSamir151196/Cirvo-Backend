@@ -123,3 +123,22 @@ it('ends the visit when the link is revoked, the room stops allowing guests, or 
 
     $this->getJson('/api/v1/guest-session/world')->assertStatus(410);
 });
+
+it('knows which guests are really in the room, not only who was let in', function () {
+    [$link, $joined] = ($this->visit)();
+    $inside = fn () => $this->getJson("/api/v1/access-links/{$link['id']}/guests")->assertOk()->json('data.0.is_inside');
+    $signal = fn (string $type) => $this->postJson('/api/v1/internal/world/presence', ['events' => [[
+        'event_id' => fake()->uuid(), 'user_id' => $joined['guest']['id'], 'organization_id' => $this->organization->id, 'connection_id' => 'c1', 'type' => $type,
+    ]]], ['Authorization' => 'Bearer service-key'])->assertOk()->assertJsonPath('data.stored', 1);
+
+    expect($inside())->toBeFalse();
+    $signal('joined');
+    expect($inside())->toBeTrue();
+    $signal('left');
+    expect($inside())->toBeFalse();
+
+    // The world server went away without a word.
+    $signal('heartbeat');
+    $this->travel(5)->minutes();
+    expect($inside())->toBeFalse();
+});

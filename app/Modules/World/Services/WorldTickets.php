@@ -25,11 +25,12 @@ final class WorldTickets
 
     /**
      * @param  list<string>  $roomIds  rooms of the workspace the member may enter
+     * @param  bool  $mayRecord  may start a recording in rooms that allow it
      * @return array{ticket: string, expires_at: string, url: string}
      */
-    public function issue(User $user, Workspace $workspace, ?OrganizationRole $role, array $roomIds): array
+    public function issue(User $user, Workspace $workspace, ?OrganizationRole $role, array $roomIds, bool $mayRecord = false): array
     {
-        return $this->sign($user->id, $user->name, $role?->value, $workspace, $roomIds);
+        return $this->sign($user->id, $user->name, $role?->value, $workspace, $roomIds, ['record' => $mayRecord]);
     }
 
     /**

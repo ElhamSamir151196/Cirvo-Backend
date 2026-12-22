@@ -150,6 +150,20 @@ return [
         'pass_invalid' => 'تصريح المحادثة لم يعد صالحًا. اطلب تصريحًا جديدًا.',
     ],
 
+    'recordings' => [
+        'not_connected' => 'اربط حساب Google Drive الخاص بالمؤسسة أولًا.',
+        'not_configured' => 'لم يتم إعداد Google Drive على هذا الخادم بعد.',
+        'state_invalid' => 'انتهت صلاحية طلب الربط. ابدأ من جديد من صفحة التسجيلات.',
+        'not_allowed' => 'التسجيل غير مسموح في هذه الغرفة.',
+        'connected' => 'تم ربط Google Drive.',
+        'disconnected' => 'تم فصل Google Drive.',
+        'folder_changed' => 'ستُحفظ التسجيلات الجديدة في هذا المجلد.',
+        'drive_revoked' => 'انتهى الوصول إلى Google Drive. اربطه من جديد.',
+        'drive_full' => 'مساحة Google Drive ممتلئة. وفّر مساحة ثم أعد المحاولة.',
+        'drive_denied' => 'لم يسمح Google Drive بذلك. اربطه من جديد واسمح بالوصول إلى الملفات.',
+        'drive_unavailable' => 'تعذر الوصول إلى Google Drive الآن. حاول بعد قليل.',
+    ],
+
     'world' => [
         'unavailable' => 'خادم المكتب الافتراضي غير مُعدّ بعد.',
     ],

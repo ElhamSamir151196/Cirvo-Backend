@@ -22,6 +22,7 @@ use Illuminate\Support\Carbon;
  * @property GuestStatus $status
  * @property Carbon $expires_at
  * @property ?Carbon $decided_at
+ * @property ?Carbon $present_until
  * @property-read AccessLink $accessLink
  */
 #[Fillable(['organization_id', 'access_link_id', 'display_name', 'status', 'expires_at', 'ip_address'])]
@@ -41,7 +42,14 @@ class GuestSession extends Model
             'status' => GuestStatus::class,
             'expires_at' => 'datetime',
             'decided_at' => 'datetime',
+            'present_until' => 'datetime',
         ];
+    }
+
+    /** In the room right now, as last heard from the world server. */
+    public function isInside(): bool
+    {
+        return $this->status === GuestStatus::Approved && ($this->present_until?->isFuture() ?? false);
     }
 
     public static function findByToken(string $token): ?self

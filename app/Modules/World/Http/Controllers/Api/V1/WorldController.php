@@ -3,6 +3,7 @@
 namespace App\Modules\World\Http\Controllers\Api\V1;
 
 use App\Modules\Member\Support\MemberRoles;
+use App\Modules\Organization\Enums\Permission;
 use App\Modules\Organization\Http\Concerns\InteractsWithOrganization;
 use App\Modules\Workspace\Models\Workspace;
 use App\Modules\Workspace\Services\RoomAccess;
@@ -59,6 +60,7 @@ final class WorldController extends ApiController
             $workspace,
             $this->roles->of($user, $workspace->organization_id),
             $this->enterable($request, $workspace),
+            $user->can(Permission::RecordingsCreate->value),
         ));
     }
 

@@ -19,7 +19,7 @@ final readonly class WorldMap
 
     /**
      * @param  list<string>  $collision
-     * @param  list<array{id: string, slug: string, name: string, type: string, color: string, is_private: bool, capacity: ?int, area: array{x: int, y: int, width: int, height: int}}>  $rooms
+     * @param  list<array{id: string, slug: string, name: string, type: string, color: string, is_private: bool, recording: bool, capacity: ?int, area: array{x: int, y: int, width: int, height: int}}>  $rooms
      * @param  list<array{kind: string, x: int, y: int, width: int, height: int}>  $furniture
      * @param  array{x: int, y: int}  $spawn
      */

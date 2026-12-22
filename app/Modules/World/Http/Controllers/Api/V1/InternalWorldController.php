@@ -28,17 +28,19 @@ final class InternalWorldController extends ApiController
 {
     public function __construct(private readonly TenantContext $tenant, private readonly WorldMaps $maps, private readonly GuestAccess $guests) {}
 
-    /** The world model of a workspace by id, with its organization, heartbeat interval and the guests who may be inside. */
+    /** The world model of a workspace by id, with its organization, heartbeat interval, recording notice and the guests who may be inside. */
     public function workspace(string $workspace): JsonResponse
     {
         $model = Workspace::query()->withoutGlobalScopes()->findOrFail($workspace);
         $organization = Organization::query()->findOrFail($model->organization_id);
 
+        $settings = OrganizationSettings::fromOrganization($organization);
         $map = $this->tenant->runAs($model->organization_id, fn () => $this->maps->for($model)->toArray());
 
         return $this->ok([
             'workspace' => ['id' => $model->id, 'organization_id' => $model->organization_id, 'slug' => $model->slug, 'name' => $model->name],
-            'heartbeat_interval_seconds' => (int) OrganizationSettings::fromOrganization($organization)->attendance['heartbeat_interval_seconds'],
+            'heartbeat_interval_seconds' => (int) $settings->attendance['heartbeat_interval_seconds'],
+            'recording_notice' => $settings->preferences['recording_consent_notice'],
             'guests' => $this->tenant->runAs($model->organization_id, fn () => $this->guests->insideIds($model->id)),
             ...$map,
         ]);
@@ -48,7 +50,7 @@ final class InternalWorldController extends ApiController
      * Presence observed by the world server, in order: `joined` when a connection is accepted, `heartbeat`
      * while it stays alive, `left` when it closes, `idle_started` / `idle_ended`. Stored with the server's
      * clock as source `world`; retried events (same `event_id`) are stored once. Signals of people who are
-     * no longer active members are ignored.
+     * no longer active members are ignored. Guests have no attendance: for them only "in the room now" is kept.
      */
     public function presence(WorldPresenceRequest $request, RecordPresenceAction $record): JsonResponse
     {
@@ -65,7 +67,7 @@ final class InternalWorldController extends ApiController
             $user = $active ? User::query()->find($event['user_id']) : null;
 
             if ($user === null) {
-                $ignored++;
+                $this->recordGuest($event) ? $stored++ : $ignored++;
 
                 continue;
             }
@@ -81,5 +83,17 @@ final class InternalWorldController extends ApiController
         }
 
         return $this->ok(['stored' => $stored, 'ignored' => $ignored]);
+    }
+
+    /** @param  array{user_id: string, organization_id: string, type: string}  $event */
+    private function recordGuest(array $event): bool
+    {
+        $organization = Organization::query()->find($event['organization_id']);
+        if ($organization === null) {
+            return false;
+        }
+        $heartbeat = (int) OrganizationSettings::fromOrganization($organization)->attendance['heartbeat_interval_seconds'];
+
+        return $this->tenant->runAs($organization->id, fn () => $this->guests->recordPresence($event['user_id'], $event['type'] === PresenceEventType::Left->value, $heartbeat));
     }
 }
