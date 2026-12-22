@@ -79,7 +79,7 @@ final class AttendanceQueries
         $this->attendance->refresh();
 
         return AttendanceRecord::query()
-            ->with(['session.schedule', 'session.room'])
+            ->with(['user', 'session.schedule', 'session.room'])
             ->where('user_id', $userId)
             ->whereHas('session', fn (Builder $query) => $query->whereBetween('local_date', [$from, $to])->where('starts_at', '<=', now()))
             ->get()

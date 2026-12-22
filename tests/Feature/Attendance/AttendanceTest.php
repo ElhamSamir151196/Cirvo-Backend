@@ -276,6 +276,21 @@ it('shows a member their month: summary, calendar days and sessions', function (
     $this->getJson('/api/v1/my/attendance?month=March')->assertUnprocessable();
 });
 
+it('shows a month with several sessions', function () {
+    $this->postJson('/api/v1/schedules', [
+        'title' => 'Stand-up', 'kind' => 'one_off', 'starts_on' => '2027-03-27',
+        'start_time' => '17:30', 'end_time' => '17:45', 'user_ids' => [$this->karim->id],
+    ])->assertCreated();
+    $this->travelTo(cairo('22:30'));
+
+    Sanctum::actingAs($this->karim);
+    $this->getJson('/api/v1/my/attendance?month=2027-03')
+        ->assertOk()
+        ->assertJsonCount(2, 'data.sessions')
+        ->assertJsonPath('data.sessions.0.session.title', 'Frontend cohort')
+        ->assertJsonPath('data.sessions.1.member.name', 'Karim');
+});
+
 it('marks members excused by an absence as excused', function () {
     Sanctum::actingAs($this->owner);
     $this->postJson('/api/v1/absences', ['user_id' => $this->nour->id, 'type' => 'sick', 'starts_on' => '2027-03-27', 'ends_on' => '2027-03-27', 'reason' => 'Flu'])->assertCreated();
