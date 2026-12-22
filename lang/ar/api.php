@@ -135,6 +135,8 @@ return [
     'reports' => [
         'scheduled' => 'تمت جدولة التقرير وسيُرسل بالبريد تلقائيًا.',
         'unscheduled' => 'تم إيقاف التقرير المجدول.',
+        'sent_now' => 'تم إرسال التقرير.',
+        'send_failed' => 'تعذّر إرسال التقرير.',
         'mail_subject' => 'تقرير حضور :organization، :from – :to',
         'mail_period' => 'الحضور من :from إلى :to',
         'mail_attended' => 'الجلسات التي تم حضورها',

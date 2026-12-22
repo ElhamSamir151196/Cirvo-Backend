@@ -135,6 +135,8 @@ return [
     'reports' => [
         'scheduled' => 'Report scheduled. It will be emailed automatically.',
         'unscheduled' => 'Scheduled report stopped.',
+        'sent_now' => 'Report sent.',
+        'send_failed' => 'The report could not be sent.',
         'mail_subject' => ':organization attendance report, :from – :to',
         'mail_period' => 'Attendance from :from to :to',
         'mail_attended' => 'Sessions attended',

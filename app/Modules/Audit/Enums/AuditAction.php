@@ -51,6 +51,7 @@ enum AuditAction: string
     case CorrectionRejected = 'attendance.correction_rejected';
     case ReportScheduleCreated = 'report_schedule.created';
     case ReportScheduleDeleted = 'report_schedule.deleted';
+    case ReportSentNow = 'report_schedule.sent_now';
     case ChannelCreated = 'channel.created';
     case ChannelUpdated = 'channel.updated';
     case ChannelArchived = 'channel.archived';

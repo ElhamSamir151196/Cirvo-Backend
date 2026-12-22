@@ -4283,6 +4283,37 @@
               }
             }
           ]
+        },
+        {
+          "name": "Send a scheduled report now",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reports/schedules/{{report_schedule_id}}/send",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "schedules",
+                "{{report_schedule_id}}",
+                "send"
+              ]
+            },
+            "description": "Sends the previous period's report right away. `data.status` is `sent` or `failed`."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },

@@ -258,3 +258,47 @@ it('logs a failed delivery and moves on to the next run', function () {
         ->and($delivery->period_from->toDateString())->toBe('2027-03-23')
         ->and(ReportSchedule::query()->withoutGlobalScopes()->sole()->next_run_at->toIso8601ZuluString())->toBe('2027-03-25T05:00:00Z');
 });
+
+it('sends a schedule now without moving its next run', function () {
+    $this->travelTo(inCairo('2027-03-27 10:00'));
+    Mail::fake();
+    $id = $this->postJson('/api/v1/reports/schedules', ['frequency' => 'weekly', 'recipients' => ['ops@acme.test']])->assertCreated()->json('data.id');
+
+    $this->postJson("/api/v1/reports/schedules/{$id}/send")
+        ->assertOk()
+        ->assertJsonPath('data.status', 'sent')
+        ->assertJsonPath('data.from', '2027-03-20')
+        ->assertJsonPath('data.schedule_id', $id);
+
+    Mail::assertSent(AttendanceReportMail::class, fn (AttendanceReportMail $mail) => $mail->hasTo('ops@acme.test') && $mail->report['to'] === '2027-03-26');
+    $schedule = ReportSchedule::query()->withoutGlobalScopes()->sole();
+    expect($schedule->next_run_at->toIso8601ZuluString())->toBe('2027-04-03T05:00:00Z')
+        ->and($schedule->last_sent_at)->not->toBeNull()
+        ->and(AuditLog::query()->withoutGlobalScopes()->where('action', 'report_schedule.sent_now')->count())->toBe(1);
+
+    Sanctum::actingAs($this->omar); // mentors can't
+    $this->postJson("/api/v1/reports/schedules/{$id}/send")->assertForbidden();
+    Mail::assertSentCount(1);
+});
+
+it('says so when a report sent now fails, including a production server with no mailer', function () {
+    $id = $this->postJson('/api/v1/reports/schedules', ['frequency' => 'daily', 'recipients' => ['ops@acme.test']])->assertCreated()->json('data.id');
+
+    config(['mail.default' => 'brevo', 'services.brevo.key' => null]);
+    $this->postJson("/api/v1/reports/schedules/{$id}/send")
+        ->assertOk()->assertJsonPath('data.status', 'failed')->assertJsonPath('data.error', 'BREVO_API_KEY is not set.');
+
+    config(['mail.default' => 'log']);
+    app()->detectEnvironment(fn () => 'production');
+    $this->postJson("/api/v1/reports/schedules/{$id}/send")
+        ->assertOk()->assertJsonPath('data.status', 'failed')->assertJsonPath('data.error', 'Email is not set up on this server (MAIL_MAILER=log).');
+    app()->detectEnvironment(fn () => 'testing');
+
+    expect(ReportSchedule::query()->withoutGlobalScopes()->sole()->last_sent_at)->toBeNull();
+});
+
+it('builds the Brevo HTTPS mailer from its key', function () {
+    config(['services.brevo.key' => 'test-key']);
+
+    expect((string) Mail::mailer('brevo')->getSymfonyTransport())->toBe('brevo+api://api.brevo.com');
+});

@@ -12,18 +12,20 @@ use App\Modules\Reports\Support\Periods;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use RuntimeException;
 use Throwable;
 
 /**
  * Sends one due schedule (inside its tenant): the report of the PREVIOUS day / week / month, logged
  * as a delivery whether it worked or not, then moves `next_run_at` forward. A failed send isn't
- * retried in a loop: the next run sends the next period.
+ * retried in a loop: the next run sends the next period. "Send now" sends the same report without
+ * touching the schedule's next run.
  */
 final class SendScheduledReportAction
 {
     public function __construct(private readonly ReportService $reports) {}
 
-    public function execute(ReportSchedule $schedule): ReportDelivery
+    public function execute(ReportSchedule $schedule, bool $keepNextRun = false): ReportDelivery
     {
         $organization = Organization::query()->findOrFail($schedule->organization_id);
         $today = CarbonImmutable::now($organization->timezone)->toDateString();
@@ -34,6 +36,11 @@ final class SendScheduledReportAction
         $error = null;
 
         try {
+            // The log mailer accepts everything and delivers nothing: don't record that as sent.
+            if (app()->isProduction() && config('mail.default') === 'log') {
+                throw new RuntimeException('Email is not set up on this server (MAIL_MAILER=log).');
+            }
+
             Mail::to($schedule->recipients)
                 ->locale($organization->locale ?? config('app.locale'))
                 ->send(new AttendanceReportMail($organization->name, $report, $this->reports->csv($report)));
@@ -54,7 +61,7 @@ final class SendScheduledReportAction
 
         $schedule->forceFill([
             'last_sent_at' => $status === 'sent' ? now() : $schedule->last_sent_at,
-            'next_run_at' => NextRun::after($schedule->frequency, CarbonImmutable::now(), $organization->timezone),
+            'next_run_at' => $keepNextRun ? $schedule->next_run_at : NextRun::after($schedule->frequency, CarbonImmutable::now(), $organization->timezone),
         ])->save();
 
         return $delivery;

@@ -4,6 +4,7 @@ namespace App\Modules\Reports\Http\Controllers\Api\V1;
 
 use App\Modules\Organization\Http\Concerns\InteractsWithOrganization;
 use App\Modules\Reports\Actions\ManageReportScheduleAction;
+use App\Modules\Reports\Actions\SendReportNowAction;
 use App\Modules\Reports\Enums\ReportPeriod;
 use App\Modules\Reports\Http\Requests\ReportScheduleRequest;
 use App\Modules\Reports\Models\ReportDelivery;
@@ -30,16 +31,7 @@ final class ReportScheduleController extends ApiController
 
         return $this->ok(
             ReportSchedule::query()->oldest()->get()->map(fn (ReportSchedule $schedule) => $this->present($schedule))->values(),
-            meta: ['deliveries' => $deliveries->map(fn (ReportDelivery $delivery) => [
-                'id' => $delivery->id,
-                'schedule_id' => $delivery->report_schedule_id,
-                'from' => $delivery->period_from->toDateString(),
-                'to' => $delivery->period_to->toDateString(),
-                'recipients' => $delivery->recipients,
-                'status' => $delivery->status,
-                'error' => $delivery->error,
-                'created_at' => $delivery->created_at->toIso8601String(),
-            ])->values()],
+            meta: ['deliveries' => $deliveries->map(fn (ReportDelivery $delivery) => $this->presentDelivery($delivery))->values()],
         );
     }
 
@@ -60,12 +52,40 @@ final class ReportScheduleController extends ApiController
         return $this->created($this->present($schedule), __('api.reports.scheduled'));
     }
 
+    /**
+     * Send a schedule's report (the previous day / week / month) right away; its next run doesn't change.
+     * Returns the logged delivery: check `status` (`sent` or `failed`, with `error`). Requires `reports.export`.
+     */
+    public function send(Request $request, ReportSchedule $schedule, SendReportNowAction $send): JsonResponse
+    {
+        $delivery = $send->execute($schedule, $this->actor($request));
+
+        return $this->ok($this->presentDelivery($delivery), __($delivery->status === 'sent' ? 'api.reports.sent_now' : 'api.reports.send_failed'));
+    }
+
     /** Stop a schedule (its delivery log stays). Requires `reports.export`. */
     public function destroy(Request $request, ReportSchedule $schedule): JsonResponse
     {
         $this->schedules->delete($schedule, $this->actor($request));
 
         return $this->ok(null, __('api.reports.unscheduled'));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function presentDelivery(ReportDelivery $delivery): array
+    {
+        return [
+            'id' => $delivery->id,
+            'schedule_id' => $delivery->report_schedule_id,
+            'from' => $delivery->period_from->toDateString(),
+            'to' => $delivery->period_to->toDateString(),
+            'recipients' => $delivery->recipients,
+            'status' => $delivery->status,
+            'error' => $delivery->error,
+            'created_at' => $delivery->created_at->toIso8601String(),
+        ];
     }
 
     /**

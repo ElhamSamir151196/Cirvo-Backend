@@ -15,6 +15,7 @@ Route::middleware(['auth:sanctum', 'organization'])->group(function (): void {
         Route::get('reports/attendance/export', [ReportController::class, 'export'])->name('reports.attendance.export');
         Route::get('reports/schedules', [ReportScheduleController::class, 'index'])->name('reports.schedules.index');
         Route::post('reports/schedules', [ReportScheduleController::class, 'store'])->name('reports.schedules.store');
+        Route::post('reports/schedules/{schedule}/send', [ReportScheduleController::class, 'send'])->middleware('throttle:report-send')->name('reports.schedules.send');
         Route::delete('reports/schedules/{schedule}', [ReportScheduleController::class, 'destroy'])->name('reports.schedules.destroy');
     });
 });

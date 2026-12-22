@@ -563,7 +563,9 @@ students of the sessions they are part of. Phone numbers on the overview need `m
 **Email schedules** (SRS §6.3): a daily / weekly / monthly summary of the *previous* period with a CSV
 (one line per member). It is sent at 07:00 organization time to up to 10 recipients by `reports:send`
 (every 15 minutes). Every send is logged as a delivery (`sent` / `failed` with the error), and creating or
-removing a schedule is audited. With `MAIL_MAILER=log` the emails are written to the log.
+removing a schedule is audited. With `MAIL_MAILER=log` the emails are written to the log
+(in production that is logged as a failed delivery, since nobody receives it). `MAIL_MAILER=brevo` with `BREVO_API_KEY`
+sends over HTTPS, for hosts that block SMTP ports; `MAIL_FROM_ADDRESS` must be a sender verified in Brevo.
 
 | Endpoint | Permission | Notes |
 |---|---|---|
@@ -573,6 +575,7 @@ removing a schedule is audited. With `MAIL_MAILER=log` the emails are written to
 | `GET /api/v1/reports/attendance/export?…` | reports.export | The same report as CSV |
 | `GET /api/v1/reports/schedules` | reports.export | Schedules (`next_run_at`); `meta.deliveries` = last 20 deliveries |
 | `POST /api/v1/reports/schedules` | reports.export | `frequency`, `recipients` (list or "a@x.com, b@y.com"), `team?` |
+| `POST /api/v1/reports/schedules/{id}/send` | reports.export | "Send now": the previous period's report to the schedule's recipients; `next_run_at` doesn't change. Returns the delivery (`status` `sent` / `failed`, `error`); 20 per hour, audited |
 | `DELETE /api/v1/reports/schedules/{id}` | reports.export | Stops the schedule; the delivery log stays |
 
 Attendance records now also carry `left_early_minutes` and `verification_ends_at`.
