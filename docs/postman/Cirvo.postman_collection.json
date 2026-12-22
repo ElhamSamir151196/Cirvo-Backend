@@ -205,6 +205,10 @@
     {
       "key": "contact_message_id",
       "value": ""
+    },
+    {
+      "key": "platform_user_id",
+      "value": ""
     }
   ],
   "item": [
@@ -845,6 +849,35 @@
       "description": "Company review queue and Contact page inbox. Uses `super_token`.",
       "item": [
         {
+          "name": "Overview",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/platform/overview",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "platform",
+                "overview"
+              ]
+            },
+            "description": "Home screen numbers: companies by status, accounts, new contact messages."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Companies",
           "request": {
             "method": "GET",
@@ -982,6 +1015,378 @@
               }
             }
           }
+        },
+        {
+          "name": "Suspend company",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/platform/organizations/{{pending_organization}}/suspend",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "platform",
+                "organizations",
+                "{{pending_organization}}",
+                "suspend"
+              ]
+            },
+            "description": "Only active companies. Members can't sign in until it is reactivated; the owner gets an SMS.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Unpaid invoice.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reactivate company",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/platform/organizations/{{pending_organization}}/reactivate",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "platform",
+                "organizations",
+                "{{pending_organization}}",
+                "reactivate"
+              ]
+            },
+            "description": "Only suspended companies."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Company history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/platform/organizations/{{pending_organization}}/history?page=1&per_page=25",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "platform",
+                "organizations",
+                "{{pending_organization}}",
+                "history"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "per_page",
+                  "value": "25"
+                }
+              ]
+            },
+            "description": "The company's audit log, metadata only. Opening page 1 is recorded in the platform audit log."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Accounts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/platform/users?filter[organization]={{pending_organization}}&filter[status]=&filter[search]=",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "platform",
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "filter[organization]",
+                  "value": "{{pending_organization}}"
+                },
+                {
+                  "key": "filter[status]",
+                  "value": ""
+                },
+                {
+                  "key": "filter[search]",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Filters: search (name, phone), status (active/suspended), organization (id or slug), super_admin (1/0), date_from, date_to. Saves the first account in `platform_user_id`."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code < 300) {",
+                  "  const d = pm.response.json().data;",
+                  "  const first = Array.isArray(d) ? d[0] : d;",
+                  "  if (first) pm.collectionVariables.set('platform_user_id', first.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Account details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/platform/users/{{platform_user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "platform",
+                "users",
+                "{{platform_user_id}}"
+              ]
+            },
+            "description": "Companies (role, status) and signed-in devices."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Suspend account",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/platform/users/{{platform_user_id}}/suspend",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "platform",
+                "users",
+                "{{platform_user_id}}",
+                "suspend"
+              ]
+            },
+            "description": "Signs the account out everywhere. You can't suspend yourself.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Abuse report.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reactivate account",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/platform/users/{{platform_user_id}}/reactivate",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "platform",
+                "users",
+                "{{platform_user_id}}",
+                "reactivate"
+              ]
+            },
+            "description": "Only suspended accounts."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign account out everywhere",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/platform/users/{{platform_user_id}}/revoke-sessions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "platform",
+                "users",
+                "{{platform_user_id}}",
+                "revoke-sessions"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Account history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/platform/users/{{platform_user_id}}/history",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "platform",
+                "users",
+                "{{platform_user_id}}",
+                "history"
+              ]
+            },
+            "description": "Metadata only. Opening page 1 is recorded in the platform audit log."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Platform audit log",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/platform/audit-logs?filter[action]=&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "platform",
+                "audit-logs"
+              ],
+              "query": [
+                {
+                  "key": "filter[action]",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Filters: action (comma list), actor_id, organization_id, target_user_id, date_from, date_to."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Contact messages",

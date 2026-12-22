@@ -85,7 +85,7 @@ Useful URLs (local):
 
 ### 3. Postman collection
 
-`docs/postman/Cirvo.postman_collection.json` covers every endpoint (124 requests, one folder per module) and
+`docs/postman/Cirvo.postman_collection.json` covers every endpoint (135 requests, one folder per module) and
 `docs/postman/Cirvo.local.postman_environment.json` holds the local settings.
 
 1. Postman → **Import** both files, pick the **Cirvo local** environment and fill `super_password`,
@@ -96,7 +96,7 @@ Useful URLs (local):
 4. Open any module folder. **Z. Clean up** holds the deletes and sign-outs, so the whole collection can run in order.
 
 Values that only arrive by SMS (OTP code, invitation token) are copied from `storage/logs/laravel.log` (`[SMS] to …`).
-On a fresh database (`php artisan migrate:fresh --seed`) the full run answers 118/124 OK; the other 6 are business rules shown on purpose
+On a fresh database (`php artisan migrate:fresh --seed`) almost every request answers OK; the few that don't are business rules shown on purpose
 (wrong OTP, company already approved, resend too soon, guest / correction already decided, media pass from the world server).
 
 ## Production
@@ -242,6 +242,7 @@ Only filters and sort fields declared by each endpoint are applied; others are i
 | `GET /api/v1/auth/sessions` | token | Signed-in devices (`is_current` marks this one) |
 | `DELETE /api/v1/auth/sessions/{id}` | token | Signs out one device |
 | `DELETE /api/v1/auth/sessions` | token | Signs out every other device |
+| `GET /api/v1/platform/overview` | super admin | Home screen numbers: companies by status, accounts by status, new accounts in 7 days, unhandled contact messages |
 | `GET /api/v1/platform/organizations` | super admin | Every company with owner and `members_count` (`filter[status]=pending` or a comma list, `filter[search]`, `sort=name`) |
 | `GET /api/v1/platform/organizations/{slug}` | super admin | One company + `stats` (members by status, workspaces, rooms, last activity) |
 | `POST /api/v1/platform/organizations/{slug}/approve` | super admin | Approve; the owner gets an SMS |
