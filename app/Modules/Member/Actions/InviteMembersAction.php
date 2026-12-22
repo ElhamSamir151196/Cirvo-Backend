@@ -56,7 +56,7 @@ final class InviteMembersAction
             Invitation::query()
                 ->whereIn('phone', $phones)
                 ->where('status', InvitationStatus::Pending)
-                ->update(['status' => InvitationStatus::Revoked, 'revoked_at' => now()]);
+                ->update(['status' => InvitationStatus::Revoked, 'revoked_at' => now(), 'link_token' => null]);
 
             $invited = [];
 

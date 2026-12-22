@@ -11,8 +11,8 @@ use Illuminate\Support\Str;
 /**
  * Issues a fresh invitation link and sends it by SMS.
  *
- * The link holds a random 48-character token; only its SHA-256 hash is stored, so a database leak
- * doesn't expose working links. Issuing a new token makes any older link for the invitation stop working.
+ * The link holds a random 48-character token. It is looked up by its SHA-256 hash, and kept encrypted
+ * while pending so an admin can copy it: a database leak alone doesn't expose working links. Issuing a new token makes any older link for the invitation stop working.
  * The SMS is queued after the surrounding transaction commits (SendSmsJob::afterCommit).
  */
 final class InvitationSender
@@ -23,6 +23,7 @@ final class InvitationSender
 
         $invitation->forceFill([
             'token_hash' => Invitation::hashToken($token),
+            'link_token' => $token,
             'expires_at' => now()->addDays(Invitation::VALID_DAYS),
             'last_sent_at' => now(),
             'send_count' => $invitation->send_count + 1,

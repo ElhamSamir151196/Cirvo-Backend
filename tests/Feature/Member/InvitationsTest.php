@@ -44,9 +44,9 @@ it('invites several numbers by SMS and skips members and repeats', function () {
     $job = collect(Queue::pushed(SendSmsJob::class))->first();
     expect($job->message->text)->toContain('Masar Bootcamp')->toContain('as a student')->toContain(config('app.frontend_url').'/invite/');
 
-    // Only the hash is stored, never the token.
+    // The token is never stored in plain text.
     $token = invitationTokenFor('+201055550101');
-    expect(Invitation::query()->withoutGlobalScopes()->where('token_hash', $token)->exists())->toBeFalse()
+    expect(Invitation::query()->withoutGlobalScopes()->where('token_hash', $token)->orWhere('link_token', $token)->exists())->toBeFalse()
         ->and(AuditLog::query()->withoutGlobalScopes()->where('action', 'member.invited')->count())->toBe(2);
 });
 
@@ -173,6 +173,29 @@ it('resends with a new link, at most once a minute', function () {
 
     $this->getJson('/api/v1/invitation-links/'.$first)->assertStatus(410);
     $this->getJson('/api/v1/invitation-links/'.invitationTokenFor('+201055550101'))->assertOk();
+});
+
+it('gives member managers the link to copy, only while it works', function () {
+    [, $owner] = ownedOrganization();
+    Sanctum::actingAs($owner);
+    $link = fn (string $phone) => config('app.frontend_url').'/invite/'.invitationTokenFor($phone);
+    $listed = fn () => $this->getJson('/api/v1/invitations?filter[search]=01055550101')->assertOk()->json('data.0.link');
+
+    $this->postJson('/api/v1/invitations', ['phones' => ['01055550101'], 'role' => 'student'])
+        ->assertCreated()
+        ->assertJsonPath('data.invited.0.link', $link('+201055550101'));
+    expect($listed())->toBe($link('+201055550101'));
+
+    // A resend replaces the link.
+    $this->travel(61)->seconds();
+    $id = Invitation::query()->withoutGlobalScopes()->value('id');
+    $this->postJson('/api/v1/invitations/'.$id.'/resend')->assertOk()->assertJsonPath('data.link', $link('+201055550101'));
+
+    // Expired, then revoked: nothing to copy, and nothing left in the database.
+    $this->travel(8)->days();
+    expect($listed())->toBeNull();
+    $this->deleteJson('/api/v1/invitations/'.$id)->assertOk()->assertJsonPath('data.link', null);
+    expect(Invitation::query()->withoutGlobalScopes()->whereNotNull('link_token')->exists())->toBeFalse();
 });
 
 it('lists invitations only for the current organization and only for member managers', function () {

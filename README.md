@@ -340,7 +340,7 @@ All endpoints below are tenant routes (`auth:sanctum` + `organization`) unless m
 | `DELETE /api/v1/members/{id}` | members.manage | Removes the membership (the account stays, it may belong elsewhere) |
 | `DELETE /api/v1/members/{id}/sessions` | members.manage | "Revoke sessions": signs the person out on all devices |
 | `GET /api/v1/teams` · `POST` · `PATCH /teams/{slug}` · `DELETE /teams/{slug}` | view / manage | Teams (unique name per organization; deleting keeps members, team becomes empty) |
-| `GET /api/v1/invitations` | members.manage | "Pending invites" tab; `status` is `expired` when the link timed out |
+| `GET /api/v1/invitations` | members.manage | "Pending invites" tab; `status` is `expired` when the link timed out; `link` is the link to copy (null when it no longer works) |
 | `POST /api/v1/invitations` | members.manage | `phones[]` (max 50, any format), `role`, `team_id?` → `invited[]` + `skipped[]` (`already_member`, `duplicate`) |
 | `POST /api/v1/invitations/{id}/resend` | members.manage | New link + new 7-day window; once a minute |
 | `DELETE /api/v1/invitations/{id}` | members.manage | Revoke; the link stops working |
@@ -350,7 +350,8 @@ All endpoints below are tenant routes (`auth:sanctum` + `organization`) unless m
 | `GET /api/v1/audit-logs` | audit.view | Newest first; `filter[action]`, `filter[actor_id]`, `filter[subject_id]`, `filter[date_from\|date_to]` |
 
 **Invitation flow.** The SMS holds `{FRONTEND_URL}/invite/{token}`. The token is 48 random characters;
-only its SHA-256 hash is stored. A new invitation or a resend for the same number makes older links
+it is looked up by its SHA-256 hash, and kept encrypted (`APP_KEY`) while the invitation is pending so
+member managers can copy the link (`link` in the invitation) and share it another way. A new invitation or a resend for the same number makes older links
 stop working. Accepting with a new phone creates the account (phone marked verified, the SMS proves
 ownership); an existing account must type its password, then gets one more membership — one phone
 is one account across the platform.

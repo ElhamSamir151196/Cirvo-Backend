@@ -4,10 +4,12 @@ namespace App\Modules\Member\Models;
 
 use App\Models\User;
 use App\Modules\Member\Enums\InvitationStatus;
+use App\Modules\Member\Services\InvitationSender;
 use App\Modules\Organization\Enums\OrganizationRole;
 use App\Modules\Organization\Models\Organization;
 use App\Shared\Traits\BelongsToOrganization;
 use App\Shared\Traits\Filterable;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -23,6 +25,7 @@ use Illuminate\Support\Carbon;
  * @property string $phone
  * @property OrganizationRole $role
  * @property ?string $team_id
+ * @property ?string $link_token
  * @property InvitationStatus $status
  * @property Carbon $expires_at
  * @property ?Carbon $last_sent_at
@@ -32,7 +35,7 @@ use Illuminate\Support\Carbon;
  * @property-read ?User $inviter
  */
 #[Fillable(['organization_id', 'phone', 'role', 'team_id', 'token_hash', 'status', 'invited_by', 'expires_at', 'last_sent_at', 'send_count'])]
-#[Hidden(['token_hash'])]
+#[Hidden(['token_hash', 'link_token'])]
 class Invitation extends Model
 {
     use BelongsToOrganization, Filterable, HasUuids;
@@ -47,12 +50,37 @@ class Invitation extends Model
         return [
             'role' => OrganizationRole::class,
             'status' => InvitationStatus::class,
+            'link_token' => 'encrypted',
             'expires_at' => 'datetime',
             'last_sent_at' => 'datetime',
             'accepted_at' => 'datetime',
             'revoked_at' => 'datetime',
             'send_count' => 'integer',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // A finished invitation has no use for its link.
+        self::saving(function (self $invitation): void {
+            if ($invitation->status !== InvitationStatus::Pending) {
+                $invitation->link_token = null;
+            }
+        });
+    }
+
+    /** The link to share, while it works. Null when it can't be used or was sent before links were kept. */
+    public function link(): ?string
+    {
+        if (! $this->isUsable()) {
+            return null;
+        }
+
+        try {
+            return $this->link_token === null ? null : InvitationSender::link($this->link_token);
+        } catch (DecryptException) {
+            return null; // APP_KEY changed since it was sent: a resend makes a new link.
+        }
     }
 
     public static function hashToken(string $token): string
