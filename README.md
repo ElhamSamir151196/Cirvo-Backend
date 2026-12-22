@@ -429,7 +429,7 @@ server disconnects them within 30 seconds).
 | `POST /api/v1/guest-links/{token}/join` | public | `display_name` → `guest` (`approved` or `pending`) + guest `token` |
 | `GET /api/v1/guest-session` | header `X-Guest-Token` | The guest's session (poll while `pending`); `permissions` = what both the link and the room allow |
 | `GET /api/v1/guest-session/world` | header `X-Guest-Token` | The office map for an approved guest: only their room |
-| `POST /api/v1/guest-session/world/ticket` | header `X-Guest-Token` | One-time world server ticket: that room only, until the visit ends |
+| `POST /api/v1/guest-session/world/ticket` | header `X-Guest-Token` | One-time world server ticket: that room only, until the visit ends; room chat only when the link allows `chat` |
 | `POST /api/v1/guest-session/media/token` | header `X-Guest-Token` | `{ pass }` → join token, like `/media/token`, limited to the link's and the room's permissions |
 | `POST /api/v1/passwordless-links/{token}/consume` | public | Login payload + `meta.destination` (organization/workspace/room slugs) |
 | `GET /api/v1/private-links/{code}` | signed in | Destination, members of the link's organization only |

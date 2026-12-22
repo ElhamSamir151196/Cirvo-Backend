@@ -48,6 +48,7 @@ final class GuestOfficeController extends ApiController
     {
         return $this->inRoom($request, fn (GuestSession $guest, Room $room): array => $tickets->issueForGuest(
             $guest->id, $guest->display_name, $guest->accessLink->workspace, $room->id, $guest->expires_at,
+            GuestAccess::permissions($guest->accessLink)['chat'],
         ));
     }
 

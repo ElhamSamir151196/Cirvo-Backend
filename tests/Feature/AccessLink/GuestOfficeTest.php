@@ -68,8 +68,16 @@ it('gives the guest a world ticket for that room until the visit ends', function
 
     expect($claims)->toMatchArray([
         'aud' => WorldTickets::AUDIENCE, 'sub' => $joined['guest']['id'], 'name' => 'Nadia Visitor', 'role' => 'guest',
-        'ws' => $this->workspace->id, 'rooms' => [$this->booth['id']], 'guest' => true, 'until' => strtotime($joined['guest']['expires_at']),
+        'ws' => $this->workspace->id, 'rooms' => [$this->booth['id']], 'guest' => true, 'until' => strtotime($joined['guest']['expires_at']), 'chat' => true,
     ])->and(($this->guestsInside)())->toBe([$joined['guest']['id']]);
+});
+
+it('puts the chat permission of the link in the ticket', function () {
+    [, $joined, $header] = ($this->visit)(['permissions' => ['chat' => false]]);
+
+    $ticket = $this->postJson('/api/v1/guest-session/world/ticket', [], $header)->assertOk()->json('data.ticket');
+    expect($joined['permissions']['chat'])->toBeFalse()
+        ->and(JWT::decode($ticket, new Key($this->secret, 'HS256'))->chat)->toBeFalse();
 });
 
 it('allows only what both the link and the room allow', function () {

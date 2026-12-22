@@ -33,13 +33,13 @@ final class WorldTickets
     }
 
     /**
-     * A ticket for a guest: one room, no hallway, and disconnected when the visit ends.
+     * A ticket for a guest: one room, no hallway, room messages only with `$chat`, and disconnected when the visit ends.
      *
      * @return array{ticket: string, expires_at: string, url: string}
      */
-    public function issueForGuest(string $guestId, string $name, Workspace $workspace, string $roomId, Carbon $until): array
+    public function issueForGuest(string $guestId, string $name, Workspace $workspace, string $roomId, Carbon $until, bool $chat): array
     {
-        return $this->sign($guestId, $name, 'guest', $workspace, [$roomId], ['guest' => true, 'until' => $until->getTimestamp()]);
+        return $this->sign($guestId, $name, 'guest', $workspace, [$roomId], ['guest' => true, 'until' => $until->getTimestamp(), 'chat' => $chat]);
     }
 
     /**
