@@ -3,6 +3,7 @@
 namespace App\Modules\World\Http\Controllers\Api\V1;
 
 use App\Models\User;
+use App\Modules\AccessLink\Services\GuestAccess;
 use App\Modules\Attendance\Actions\RecordPresenceAction;
 use App\Modules\Attendance\Enums\EventSource;
 use App\Modules\Attendance\Enums\PresenceEventType;
@@ -25,9 +26,9 @@ use Illuminate\Http\JsonResponse;
  */
 final class InternalWorldController extends ApiController
 {
-    public function __construct(private readonly TenantContext $tenant, private readonly WorldMaps $maps) {}
+    public function __construct(private readonly TenantContext $tenant, private readonly WorldMaps $maps, private readonly GuestAccess $guests) {}
 
-    /** The world model of a workspace by id, with its organization and heartbeat interval. */
+    /** The world model of a workspace by id, with its organization, heartbeat interval and the guests who may be inside. */
     public function workspace(string $workspace): JsonResponse
     {
         $model = Workspace::query()->withoutGlobalScopes()->findOrFail($workspace);
@@ -38,6 +39,7 @@ final class InternalWorldController extends ApiController
         return $this->ok([
             'workspace' => ['id' => $model->id, 'organization_id' => $model->organization_id, 'slug' => $model->slug, 'name' => $model->name],
             'heartbeat_interval_seconds' => (int) OrganizationSettings::fromOrganization($organization)->attendance['heartbeat_interval_seconds'],
+            'guests' => $this->tenant->runAs($model->organization_id, fn () => $this->guests->insideIds($model->id)),
             ...$map,
         ]);
     }

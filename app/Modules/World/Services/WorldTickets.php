@@ -29,6 +29,26 @@ final class WorldTickets
      */
     public function issue(User $user, Workspace $workspace, ?OrganizationRole $role, array $roomIds): array
     {
+        return $this->sign($user->id, $user->name, $role?->value, $workspace, $roomIds);
+    }
+
+    /**
+     * A ticket for a guest: one room, no hallway, and disconnected when the visit ends.
+     *
+     * @return array{ticket: string, expires_at: string, url: string}
+     */
+    public function issueForGuest(string $guestId, string $name, Workspace $workspace, string $roomId, Carbon $until): array
+    {
+        return $this->sign($guestId, $name, 'guest', $workspace, [$roomId], ['guest' => true, 'until' => $until->getTimestamp()]);
+    }
+
+    /**
+     * @param  list<string>  $roomIds
+     * @param  array<string, mixed>  $extra
+     * @return array{ticket: string, expires_at: string, url: string}
+     */
+    private function sign(string $subject, string $name, ?string $role, Workspace $workspace, array $roomIds, array $extra = []): array
+    {
         $secret = (string) config('services.world.ticket_secret');
         if ($secret === '') {
             throw new WorldUnavailable;
@@ -43,12 +63,13 @@ final class WorldTickets
             'jti' => (string) Str::uuid(),
             'iat' => $now->getTimestamp(),
             'exp' => $expires->getTimestamp(),
-            'sub' => $user->id,
-            'name' => $user->name,
-            'role' => $role?->value,
+            'sub' => $subject,
+            'name' => $name,
+            'role' => $role,
             'org' => $workspace->organization_id,
             'ws' => $workspace->id,
             'rooms' => array_values($roomIds),
+            ...$extra,
         ], $secret, 'HS256');
 
         return ['ticket' => $ticket, 'expires_at' => $expires->toIso8601ZuluString(), 'url' => (string) config('services.world.url')];

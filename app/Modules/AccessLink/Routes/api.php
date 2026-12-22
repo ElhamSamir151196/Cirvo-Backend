@@ -2,6 +2,7 @@
 
 use App\Modules\AccessLink\Http\Controllers\Api\V1\AccessLinkController;
 use App\Modules\AccessLink\Http\Controllers\Api\V1\GuestLinkController;
+use App\Modules\AccessLink\Http\Controllers\Api\V1\GuestOfficeController;
 use App\Modules\AccessLink\Http\Controllers\Api\V1\PasswordlessLinkController;
 use App\Modules\AccessLink\Http\Controllers\Api\V1\PrivateLinkController;
 use App\Modules\AccessLink\Models\AccessLink;
@@ -14,7 +15,14 @@ Route::prefix('guest-links/{token}')->where(['token' => $token])->group(function
     Route::get('/', [GuestLinkController::class, 'show'])->middleware('throttle:link-preview')->name('guest-links.show');
     Route::post('join', [GuestLinkController::class, 'join'])->middleware('throttle:guest-join')->name('guest-links.join');
 });
-Route::get('guest-session', [GuestLinkController::class, 'current'])->middleware('throttle:link-preview')->name('guest-session.show');
+
+// Guests (`X-Guest-Token`): their session, and the office once a host let them in.
+Route::prefix('guest-session')->as('guest-session.')->middleware('throttle:guest-session')->group(function (): void {
+    Route::get('/', [GuestLinkController::class, 'current'])->name('show');
+    Route::get('world', [GuestOfficeController::class, 'show'])->name('world');
+    Route::post('world/ticket', [GuestOfficeController::class, 'ticket'])->name('world.ticket');
+    Route::post('media/token', [GuestOfficeController::class, 'mediaToken'])->name('media.token');
+});
 
 // Public: passwordless sign-in.
 Route::post('passwordless-links/{token}/consume', [PasswordlessLinkController::class, 'consume'])

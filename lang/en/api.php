@@ -117,6 +117,7 @@ return [
         'guest_approved' => 'Guest let in.',
         'guest_denied' => 'Guest turned away.',
         'guest_not_pending' => 'This guest was already let in or turned away.',
+        'guest_not_admitted' => 'The host hasn\'t let you in.',
         'signed_in' => 'Signed in.',
     ],
 

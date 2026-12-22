@@ -4,11 +4,10 @@ namespace App\Modules\AccessLink\Http\Controllers\Api\V1;
 
 use App\Modules\AccessLink\Actions\JoinAsGuestAction;
 use App\Modules\AccessLink\Enums\GuestStatus;
-use App\Modules\AccessLink\Exceptions\LinkUnavailable;
 use App\Modules\AccessLink\Http\Requests\JoinAsGuestRequest;
 use App\Modules\AccessLink\Http\Resources\GuestSessionResource;
 use App\Modules\AccessLink\Models\AccessLink;
-use App\Modules\AccessLink\Models\GuestSession;
+use App\Modules\AccessLink\Services\GuestAccess;
 use App\Modules\AccessLink\Support\LinkDestination;
 use App\Shared\Http\Controllers\ApiController;
 use App\Shared\Tenancy\TenantContext;
@@ -32,7 +31,7 @@ final class GuestLinkController extends ApiController
         return $this->ok($this->tenant->runAs($link->organization_id, fn () => [
             ...LinkDestination::of($link),
             'requires_approval' => $link->requires_approval,
-            'permissions' => $link->permissions,
+            'permissions' => GuestAccess::permissions($link),
             'expires_at' => $link->expires_at?->toIso8601String(),
             'spots_left' => $link->max_uses === null ? null : max(0, $link->max_uses - $link->uses_count),
         ]));
@@ -50,19 +49,14 @@ final class GuestLinkController extends ApiController
             'guest' => (new GuestSessionResource($issued->guest))->resolve($request),
             'token' => $issued->token,
             ...LinkDestination::of($issued->guest->accessLink),
-            'permissions' => $issued->guest->accessLink->permissions,
+            'permissions' => GuestAccess::permissions($issued->guest->accessLink),
         ]), $issued->guest->status === GuestStatus::Pending ? __('api.links.guest_waiting') : __('api.links.guest_joined'));
     }
 
     /** The current guest session (polled while waiting for approval). Header: `X-Guest-Token`. */
-    public function current(Request $request): JsonResponse
+    public function current(Request $request, GuestAccess $access): JsonResponse
     {
-        $token = (string) $request->header('X-Guest-Token', '');
-        $guest = $token === '' ? null : GuestSession::findByToken($token);
-
-        if ($guest === null || $guest->expires_at->isPast()) {
-            throw new LinkUnavailable;
-        }
+        $guest = $access->session($request);
 
         return $this->ok($this->tenant->runAs($guest->organization_id, function () use ($request, $guest): array {
             /** @var AccessLink $link */
@@ -71,7 +65,7 @@ final class GuestLinkController extends ApiController
             return [
                 'guest' => (new GuestSessionResource($guest))->resolve($request),
                 ...LinkDestination::of($link),
-                'permissions' => $link->permissions,
+                'permissions' => GuestAccess::permissions($link),
             ];
         }));
     }

@@ -174,4 +174,10 @@ the dashboard.
    answers.
 6. Vercel → `VITE_API_URL=https://<domain>/api/v1` → **Redeploy** (as in step 4 above).
 
-Every push to `main` deploys again. SMS texts (codes, invitation links) appear in the deploy logs.
+A push to `main` deploys by itself only when the **Railway GitHub App** is installed on the
+Cirvo-Backend repository (https://github.com/apps/railway-app). Without it, Settings → Source shows
+"Auto deploy unavailable": press Ctrl+K in the service → **Deploy Latest Commit** after each push. The
+image takes the World server from its `main` at build time, so push World first, and deploy the
+backend again after a World-only push.
+
+SMS texts (codes, invitation links) appear in the deploy logs.

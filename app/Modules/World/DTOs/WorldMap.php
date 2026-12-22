@@ -53,6 +53,31 @@ final readonly class WorldMap
         return ['version' => self::versionOf($data), ...$data];
     }
 
+    /** The same map with everything outside one room left out (guests); null when the room isn't on it. */
+    public function onlyRoom(string $roomId): ?self
+    {
+        $room = collect($this->rooms)->firstWhere('id', $roomId);
+        if ($room === null) {
+            return null;
+        }
+
+        ['x' => $left, 'y' => $top, 'width' => $width, 'height' => $height] = $room['area'];
+        $collision = [];
+        foreach ($this->collision as $y => $row) {
+            $inside = $y >= $top && $y < $top + $height;
+            $collision[] = $inside
+                ? str_repeat('#', $left).substr($row, $left, $width).str_repeat('#', max(0, $this->width - $left - $width))
+                : str_repeat('#', $this->width);
+        }
+
+        return new self(
+            $this->width, $this->height, $this->tileSize, $this->source, $collision, [$room],
+            array_values(array_filter($this->furniture, fn (array $item) => $item['x'] >= $left && $item['y'] >= $top
+                && $left + $width >= $item['x'] + $item['width'] && $top + $height >= $item['y'] + $item['height'])),
+            ['x' => $left + intdiv($width, 2), 'y' => $top + intdiv($height, 2)],
+        );
+    }
+
     /** Changes whenever anything that matters for movement or drawing changes. */
     public function version(): string
     {

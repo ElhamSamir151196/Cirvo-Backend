@@ -85,7 +85,7 @@ Useful URLs (local):
 
 ### 3. Postman collection
 
-`docs/postman/Cirvo.postman_collection.json` covers every endpoint (135 requests, one folder per module) and
+`docs/postman/Cirvo.postman_collection.json` covers every endpoint (138 requests, one folder per module) and
 `docs/postman/Cirvo.local.postman_environment.json` holds the local settings.
 
 1. Postman → **Import** both files, pick the **Cirvo local** environment and fill `super_password`,
@@ -415,7 +415,8 @@ it is enforced on the server — not only by hiding a button.
 Guest and passwordless tokens are 40 random characters, shown **once** when the link is created and
 stored only as a SHA-256 hash (plus an 8-character prefix so the list can show `…/g/AbCd1234…`). Using a
 link (join, sign in, resolve), creating it and revoking it are written to the audit log. Revoking stops
-the link at once, turns away waiting guests and ends the sessions of guests already inside.
+the link at once, turns away waiting guests and ends the sessions of guests already inside (the world
+server disconnects them within 30 seconds).
 
 | Method & path | Auth | What |
 |---|---|---|
@@ -425,7 +426,10 @@ the link at once, turns away waiting guests and ends the sessions of guests alre
 | `GET /api/v1/access-links/{id}/guests` · `POST …/guests/{guest}/approve` · `/deny` | access_links.manage | Host approval |
 | `GET /api/v1/guest-links/{token}` | public | Preview: organization, workspace, room, features, `requires_approval`, `spots_left` |
 | `POST /api/v1/guest-links/{token}/join` | public | `display_name` → `guest` (`approved` or `pending`) + guest `token` |
-| `GET /api/v1/guest-session` | header `X-Guest-Token` | The guest's session (poll while `pending`) |
+| `GET /api/v1/guest-session` | header `X-Guest-Token` | The guest's session (poll while `pending`); `permissions` = what both the link and the room allow |
+| `GET /api/v1/guest-session/world` | header `X-Guest-Token` | The office map for an approved guest: only their room |
+| `POST /api/v1/guest-session/world/ticket` | header `X-Guest-Token` | One-time world server ticket: that room only, until the visit ends |
+| `POST /api/v1/guest-session/media/token` | header `X-Guest-Token` | `{ pass }` → join token, like `/media/token`, limited to the link's and the room's permissions |
 | `POST /api/v1/passwordless-links/{token}/consume` | public | Login payload + `meta.destination` (organization/workspace/room slugs) |
 | `GET /api/v1/private-links/{code}` | signed in | Destination, members of the link's organization only |
 
@@ -433,10 +437,11 @@ the link at once, turns away waiting guests and ends the sessions of guests alre
 |---|---|---|
 | `link_unavailable` | 410 | Link unknown, revoked, expired, already used, or (private) you're not a member |
 | `link_full` | 409 | Guest link reached its participant cap |
+| `guest_not_admitted` | 403 | A guest opening the office while waiting for the host, or after being turned away |
 | `guest_not_pending` | 409 | Approving / denying a guest who was already decided |
 | `workspace_protected` | 409 | Deleting the default workspace |
 
-Rate limits: link previews 30/min per IP; guest joins 10/min per IP and 60/min per link; passwordless
+Rate limits: link previews 30/min per IP; guest sessions 120/min per guest; guest joins 10/min per IP and 60/min per link; passwordless
 sign-in 10/min per IP; creating links 60/hour per admin.
 
 ## Schedules, sessions & exceptions (Phase 4)
@@ -657,7 +662,7 @@ in the office is now what feeds attendance, the dashboards and "Present now".
 |---|---|---|
 | `GET /api/v1/workspaces/{slug}/world` | `office.enter` | The office model with `can_enter` per room |
 | `POST /api/v1/workspaces/{slug}/world/ticket` | `office.enter` | One-time ticket + world server `url`; 20 per minute |
-| `GET /api/v1/internal/world/workspaces/{id}` | service key | Model + organization + `heartbeat_interval_seconds` (world server only) |
+| `GET /api/v1/internal/world/workspaces/{id}` | service key | Model + organization + `heartbeat_interval_seconds` + `guests` who may be inside (world server only) |
 | `POST /api/v1/internal/world/presence` | service key | `{ events: [{ event_id, user_id, organization_id, connection_id, type }] }`, up to 500 |
 
 Configuration (`config/services.php`, `.env`): `WORLD_URL` (what clients connect to, default

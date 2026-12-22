@@ -2923,6 +2923,127 @@
           ]
         },
         {
+          "name": "Guest office map",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Guest-Token",
+                "value": "{{guest_session_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/guest-session/world",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "guest-session",
+                "world"
+              ]
+            },
+            "description": "The one room an approved guest may be in.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Guest world ticket",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Guest-Token",
+                "value": "{{guest_session_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/guest-session/world/ticket",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "guest-session",
+                "world",
+                "ticket"
+              ]
+            },
+            "description": "One-time ticket for the world server, limited to that room.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Guest media token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Guest-Token",
+                "value": "{{guest_session_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/guest-session/media/token",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "guest-session",
+                "media",
+                "token"
+              ]
+            },
+            "description": "Needs a real pass from the world server; answers 403 media_pass_invalid with this sample.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pass\": \"from-the-world-server\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200/403', () => pm.expect(pm.response.code).to.be.oneOf([200, 403]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Guests of a link",
           "request": {
             "method": "GET",
