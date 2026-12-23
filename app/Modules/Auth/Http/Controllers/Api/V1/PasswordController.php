@@ -16,7 +16,7 @@ final class PasswordController extends ApiController
 {
     /**
      * Change my password: `current_password`, `password`, `password_confirmation`. Every other device is
-     * signed out. Accounts made by an admin (`must_change_password` in `/auth/me`) must do this first.
+     * signed out. Accounts made by an admin (`must_change_password` in `/auth/me`) are offered this when they sign in.
      */
     public function update(ChangePasswordRequest $request, ChangePasswordAction $action): JsonResponse
     {

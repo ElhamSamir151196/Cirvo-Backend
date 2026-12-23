@@ -13,7 +13,7 @@ beforeEach(function (): void {
     $this->input = ['name' => 'Layla Mansour', 'phone' => '01055550101', 'country_code' => 'EG', 'password' => 'first-pass-1', 'role' => 'mentor'];
 });
 
-it('adds a member who must choose their own password first', function (): void {
+it('adds a member, who can sign in and choose their own password', function (): void {
     $this->postJson('/api/v1/invitations', ['phones' => ['01055550101'], 'role' => 'student'])->assertSuccessful();
     $this->postJson('/api/v1/members', $this->input)->assertCreated()
         ->assertJsonPath('data.role', 'mentor')->assertJsonPath('data.user.phone', '+201055550101')->assertJsonMissing(['password' => 'first-pass-1']);
@@ -24,7 +24,7 @@ it('adds a member who must choose their own password first', function (): void {
     $phone = $login('first-pass-1')->assertOk()->assertJsonPath('data.user.must_change_password', true)->json('data.token');
     $laptop = $login('first-pass-1')->json('data.token');
 
-    $this->withToken($laptop)->getJson('/api/v1/workspaces')->assertForbidden()->assertJsonPath('code', 'password_change_required');
+    $this->withToken($laptop)->getJson('/api/v1/workspaces')->assertOk(); // Changing it is offered, not forced.
     $change = fn (array $input) => $this->withToken($laptop)->putJson('/api/v1/auth/password', $input);
     $change(['current_password' => 'wrong-pass', 'password' => 'my-own-pass-2', 'password_confirmation' => 'my-own-pass-2'])->assertStatus(422)->assertJsonValidationErrors('current_password');
     $change(['current_password' => 'first-pass-1', 'password' => 'first-pass-1', 'password_confirmation' => 'first-pass-1'])->assertStatus(422)->assertJsonValidationErrors('password');

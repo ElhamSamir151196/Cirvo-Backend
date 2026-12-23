@@ -1986,7 +1986,7 @@
                 "members"
               ]
             },
-            "description": "Makes the account with a password you give them; they choose their own at the first sign-in. 422 when the phone already has an account.",
+            "description": "Makes the account with a password you give them; they are offered to choose their own when they sign in. 422 when the phone already has an account.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"Nour Khalil\",\n  \"phone\": \"01055550199\",\n  \"password\": \"first-password-1\",\n  \"role\": \"student\"\n}",

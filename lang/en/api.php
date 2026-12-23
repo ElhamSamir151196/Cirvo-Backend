@@ -20,7 +20,6 @@ return [
         'password_changed' => 'Password changed. Your other devices were signed out.',
         'current_password_wrong' => 'The current password is incorrect.',
         'password_same' => 'Choose a password different from the current one.',
-        'password_change_required' => 'Change the password your admin gave you first.',
         'session_revoked' => 'The device was signed out.',
         'sessions_revoked' => 'All other devices were signed out.',
     ],

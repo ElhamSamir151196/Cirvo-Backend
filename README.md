@@ -271,7 +271,6 @@ the API always stores and returns E.164.
 | `organization_rejected` | 403 | "{company}'s registration wasn't approved" |
 | `organization_suspended` | 403 | Company suspended by the platform |
 | `account_suspended` | 403 | User or membership suspended |
-| `password_change_required` | 403 | The account was made by an admin and still has the password they chose (`user.must_change_password`): show "choose your password" (`PUT /auth/password`). Every organization endpoint answers this until then |
 | `invalid_otp` | 422 | Code wrong, expired, already used or burned |
 | `too_many_requests` | 429 | Rate limit hit |
 
@@ -336,7 +335,7 @@ All endpoints below are tenant routes (`auth:sanctum` + `organization`) unless m
 | Method & path | Permission | What |
 |---|---|---|
 | `GET /api/v1/members` | members.view | Members table. Filters `filter[role]`, `filter[team]` (slug or `none`), `filter[status]`, `filter[search]` (name/phone); `sort=name\|-joined_at\|last_login_at`; `meta.counts` = header/tab counters |
-| `POST /api/v1/members` | members.manage | "Add member" without an invitation: `name`, `phone`, `country_code?`, `password`, `role` (`mentor` or `student`), `team_id?`. Active at once, no SMS; they choose their own password at the first sign-in. A phone that already has an account is refused (422): invite it instead. 200 per hour |
+| `POST /api/v1/members` | members.manage | "Add member" without an invitation: `name`, `phone`, `country_code?`, `password`, `role` (`mentor` or `student`), `team_id?`. Active at once, no SMS; `user.must_change_password` stays `true` until they change it, so the apps offer that at sign-in (they may keep it). A phone that already has an account is refused (422): invite it instead. 200 per hour |
 | `GET /api/v1/members/{id}` | members.view | One member (`id` = membership id) |
 | `PATCH /api/v1/members/{id}` | members.manage | `role` and/or `team_id` (`null` removes the team) |
 | `POST /api/v1/members/{id}/suspend` · `/reactivate` | members.manage | Suspended members can't enter this organization; optional `reason` |
