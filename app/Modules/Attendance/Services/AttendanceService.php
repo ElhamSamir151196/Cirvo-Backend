@@ -17,6 +17,7 @@ use App\Modules\Schedule\Enums\SessionStatus;
 use App\Modules\Schedule\Models\ScheduledSession;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -86,8 +87,22 @@ final class AttendanceService
             $window = $this->window($session, $absenceId !== null);
             $result = $this->calculator->calculate($events->get($userId, []), $window, $policy, $now);
 
-            $record ??= new AttendanceRecord(['scheduled_session_id' => $session->id, 'user_id' => $userId]);
-            $this->store($record, $result, $window, $record->exists && $pending->has($record->id));
+            if ($record !== null) {
+                $this->store($record, $result, $window, $pending->has($record->id));
+
+                continue;
+            }
+
+            try {
+                // The transaction (a savepoint inside another one) keeps the connection usable when the insert fails.
+                DB::transaction(fn () => $this->store(new AttendanceRecord(['scheduled_session_id' => $session->id, 'user_id' => $userId]), $result, $window, false));
+            } catch (UniqueConstraintViolationException) {
+                // Another request created it since we looked: go on with that one.
+                $record = AttendanceRecord::query()->where('scheduled_session_id', $session->id)->where('user_id', $userId)->first();
+                if ($record !== null && ($record->finalized_at === null || $force)) {
+                    $this->store($record, $result, $window, false);
+                }
+            }
         }
     }
 

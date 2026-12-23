@@ -341,3 +341,29 @@ it('re-evaluates partial attendance when connected time is corrected', function 
         ->assertJsonPath('data.connected_minutes', 230)
         ->assertJsonPath('data.status', 'on_time');
 });
+
+it('keeps one record when two pages calculate a new session at the same moment', function () {
+    heartbeats($this->organization, $this->layla, '18:00', '19:00');
+    $this->travelTo(cairo('19:00'));
+
+    // The other page saves Layla's record right after this one looked for existing records.
+    $raced = false;
+    DB::listen(function ($query) use (&$raced): void {
+        if ($raced || ! str_starts_with($query->sql, 'select * from "attendance_records"')) {
+            return;
+        }
+        $raced = true;
+        DB::table('attendance_records')->insert([
+            'id' => (string) Str::uuid(), 'organization_id' => $this->organization->id, 'user_id' => $this->layla->id,
+            'scheduled_session_id' => DB::table('scheduled_sessions')->value('id'), 'status' => 'scheduled',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+    });
+
+    Sanctum::actingAs($this->layla);
+    $this->getJson('/api/v1/dashboard/me')->assertOk();
+
+    expect($raced)->toBeTrue()
+        ->and(recordOf($this->layla)->status->value)->toBe('on_time')
+        ->and(AttendanceRecord::query()->withoutGlobalScopes()->count())->toBe(4);
+});
