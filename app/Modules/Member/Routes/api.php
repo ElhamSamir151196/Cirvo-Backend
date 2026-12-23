@@ -23,6 +23,7 @@ Route::middleware(['auth:sanctum', 'organization'])->whereUuid(['member', 'invit
     });
 
     Route::middleware('can:members.manage')->group(function (): void {
+        Route::post('members', [MemberController::class, 'store'])->middleware('throttle:member-create')->name('members.store');
         Route::patch('members/{member}', [MemberController::class, 'update'])->name('members.update');
         Route::delete('members/{member}', [MemberController::class, 'destroy'])->name('members.destroy');
         Route::post('members/{member}/suspend', [MemberController::class, 'suspend'])->name('members.suspend');

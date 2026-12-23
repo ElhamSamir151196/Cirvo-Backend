@@ -33,6 +33,8 @@ final class AuthServiceProvider extends ModuleServiceProvider
             Limit::perMinute(30)->by('login-ip:'.$request->ip()),
         ]);
 
+        RateLimiter::for('auth-password', fn (Request $request) => Limit::perMinute(5)->by('password-user:'.$request->user()?->getAuthIdentifier()));
+
         RateLimiter::for('auth-register', fn (Request $request) => [
             Limit::perHour(10)->by('register-ip:'.$request->ip()),
         ]);

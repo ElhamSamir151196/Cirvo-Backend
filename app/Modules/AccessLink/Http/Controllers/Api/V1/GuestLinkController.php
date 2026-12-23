@@ -7,6 +7,7 @@ use App\Modules\AccessLink\Enums\GuestStatus;
 use App\Modules\AccessLink\Http\Requests\JoinAsGuestRequest;
 use App\Modules\AccessLink\Http\Resources\GuestSessionResource;
 use App\Modules\AccessLink\Models\AccessLink;
+use App\Modules\AccessLink\Models\GuestSession;
 use App\Modules\AccessLink\Services\GuestAccess;
 use App\Modules\AccessLink\Support\LinkDestination;
 use App\Shared\Http\Controllers\ApiController;
@@ -57,6 +58,10 @@ final class GuestLinkController extends ApiController
     public function current(Request $request, GuestAccess $access): JsonResponse
     {
         $guest = $access->session($request);
+        if ($guest->status === GuestStatus::Pending) {
+            // Hosts are only asked about guests who are still waiting.
+            GuestSession::query()->withoutGlobalScopes()->whereKey($guest->id)->update(['last_seen_at' => now()]);
+        }
 
         return $this->ok($this->tenant->runAs($guest->organization_id, function () use ($request, $guest): array {
             /** @var AccessLink $link */

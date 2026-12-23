@@ -209,6 +209,10 @@
     {
       "key": "platform_user_id",
       "value": ""
+    },
+    {
+      "key": "entry_id",
+      "value": "00000000-0000-7000-8000-000000000000"
     }
   ],
   "item": [
@@ -786,6 +790,49 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status is 200 or 204', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Change my password",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/password",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "password"
+              ]
+            },
+            "description": "Your own password; signs out your other devices. The new one must differ from the current one: as sent here it answers 422, so the collection keeps working.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"current_password\": \"{{admin_password}}\",\n  \"password\": \"{{admin_password}}\",\n  \"password_confirmation\": \"{{admin_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200 or 422', () => pm.expect(pm.response.code).to.be.oneOf([200, 422]));"
                 ]
               }
             }
@@ -1921,6 +1968,48 @@
           ]
         },
         {
+          "name": "Add member (no invitation)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/members",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "members"
+              ]
+            },
+            "description": "Makes the account with a password you give them; they choose their own at the first sign-in. 422 when the phone already has an account.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nour Khalil\",\n  \"phone\": \"01055550199\",\n  \"password\": \"first-password-1\",\n  \"role\": \"student\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201 or 422', () => pm.expect(pm.response.code).to.be.oneOf([201, 422]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Member",
           "request": {
             "method": "GET",
@@ -2631,6 +2720,227 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ask to enter a private room",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/workspaces/{{workspace}}/rooms/{{room}}/entry-requests",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "workspaces",
+                "{{workspace}}",
+                "rooms",
+                "{{room}}",
+                "entry-requests"
+              ]
+            },
+            "description": "As a member who is not on the room's list. Admins may enter every room, so for them it answers 409 `entry_not_needed`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201 or 409', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set('entry_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My entry request",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/entry-requests/{{entry_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "entry-requests",
+                "{{entry_id}}"
+              ]
+            },
+            "description": "`pending`, `approved` or `denied`. Call it every few seconds while waiting."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200 or 404', () => pm.expect(pm.response.code).to.be.oneOf([200, 404]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "People waiting to enter",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/entry-requests",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "entry-requests"
+              ]
+            },
+            "description": "Members at private rooms and guests of links, for admins."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Let someone in",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/entry-requests/{{entry_id}}/approve",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "entry-requests",
+                "{{entry_id}}",
+                "approve"
+              ]
+            },
+            "description": "For this visit, or `always: true` to add them to the room's list.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"always\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200 or 404 or 409', () => pm.expect(pm.response.code).to.be.oneOf([200, 404, 409]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Turn someone away",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/entry-requests/{{entry_id}}/deny",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "entry-requests",
+                "{{entry_id}}",
+                "deny"
+              ]
+            },
+            "description": "409 `entry_already_decided` when it was answered before.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200 or 404 or 409', () => pm.expect(pm.response.code).to.be.oneOf([200, 404, 409]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Stop asking",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/entry-requests/{{entry_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "entry-requests",
+                "{{entry_id}}"
+              ]
+            },
+            "description": "Your own waiting request."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200 or 404', () => pm.expect(pm.response.code).to.be.oneOf([200, 404]));"
                 ]
               }
             }

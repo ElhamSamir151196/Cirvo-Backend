@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $expires_at
  * @property ?Carbon $decided_at
  * @property ?Carbon $present_until
+ * @property ?Carbon $last_seen_at
  * @property-read AccessLink $accessLink
  */
 #[Fillable(['organization_id', 'access_link_id', 'display_name', 'status', 'expires_at', 'ip_address'])]
@@ -43,6 +44,7 @@ class GuestSession extends Model
             'expires_at' => 'datetime',
             'decided_at' => 'datetime',
             'present_until' => 'datetime',
+            'last_seen_at' => 'datetime',
         ];
     }
 

@@ -140,6 +140,13 @@ it('records only where the room allows it, and only by people who may', function
     $this->postJson('/api/v1/recordings', ['room_id' => $this->room['id'], 'mime_type' => 'video/webm'])->assertForbidden();
 });
 
+it('can record a room once it is made a meeting room', function (): void {
+    $this->putJson('/api/v1/workspaces/hq/rooms/desks/rules', ['features' => ['recording' => true]])->assertOk();
+    $desks = $this->patchJson('/api/v1/workspaces/hq/rooms/desks', ['type' => 'meeting'])->assertOk()->json('data');
+
+    $this->postJson('/api/v1/recordings', ['room_id' => $desks['id'], 'mime_type' => 'video/webm'])->assertCreated();
+});
+
 it('shows people only recordings they were in, and lets only the host change one', function (): void {
     Sanctum::actingAs($this->mentor);
     $id = startRecording();

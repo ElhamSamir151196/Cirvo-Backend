@@ -17,6 +17,10 @@ return [
         'reset_code_sent' => 'If this number is registered, we\'ve sent a code to it.',
         'invalid_otp' => 'The code is incorrect or has expired. Request a new code and try again.',
         'password_reset' => 'Password reset. You can now sign in with your new password.',
+        'password_changed' => 'Password changed. Your other devices were signed out.',
+        'current_password_wrong' => 'The current password is incorrect.',
+        'password_same' => 'Choose a password different from the current one.',
+        'password_change_required' => 'Change the password your admin gave you first.',
         'session_revoked' => 'The device was signed out.',
         'sessions_revoked' => 'All other devices were signed out.',
     ],
@@ -42,6 +46,8 @@ return [
     ],
 
     'members' => [
+        'created' => 'Member added.',
+        'phone_has_account' => 'This number already has an account. Send an invitation instead.',
         'updated' => 'Member updated.',
         'removed' => 'Member removed from the organization.',
         'suspended' => 'Member suspended. They can\'t enter this organization until reactivated.',
@@ -88,6 +94,14 @@ return [
         'rules_saved' => 'Access rules saved.',
         'members_saved' => 'Room members saved.',
         'area_outside_map' => 'The room area must fit inside the map.',
+    ],
+
+    'entry' => [
+        'waiting' => 'Waiting for an admin to let you in.',
+        'approved' => 'Let in.',
+        'denied' => 'Request declined.',
+        'already_decided' => 'This request was already answered.',
+        'not_needed' => 'You can already enter this room.',
     ],
 
     'schedules' => [

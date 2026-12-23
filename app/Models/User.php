@@ -28,6 +28,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property string $locale
  * @property UserStatus $status
  * @property bool $is_super_admin
+ * @property bool $must_change_password
  */
 #[Fillable(['name', 'phone', 'email', 'password', 'locale', 'status'])]
 #[Hidden(['password', 'remember_token'])]
@@ -45,6 +46,7 @@ class User extends Authenticatable
         'locale' => 'en',
         'status' => 'active',
         'is_super_admin' => false,
+        'must_change_password' => false,
     ];
 
     /**
@@ -60,6 +62,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'status' => UserStatus::class,
             'is_super_admin' => 'boolean',
+            'must_change_password' => 'boolean',
         ];
     }
 

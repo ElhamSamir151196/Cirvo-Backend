@@ -85,6 +85,8 @@ final class RoomService
     {
         return DB::transaction(function () use ($room, $userIds, $actor): Room {
             $result = $room->members()->syncWithPivotValues($userIds, ['added_by' => $actor->id, 'created_at' => now()]);
+            // Taken off the list: an earlier "let in" doesn't keep them in.
+            DB::table('room_entry_requests')->where('room_id', $room->id)->whereIn('user_id', $result['detached'])->update(['granted_until' => null]);
             $added = count($result['attached']);
             $removed = count($result['detached']);
 

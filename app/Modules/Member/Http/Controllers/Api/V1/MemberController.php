@@ -3,9 +3,11 @@
 namespace App\Modules\Member\Http\Controllers\Api\V1;
 
 use App\Modules\Member\Actions\ChangeMemberAccessAction;
+use App\Modules\Member\Actions\CreateMemberAction;
 use App\Modules\Member\Actions\UpdateMemberAction;
 use App\Modules\Member\Enums\InvitationStatus;
 use App\Modules\Member\Filters\MemberFilters;
+use App\Modules\Member\Http\Requests\CreateMemberRequest;
 use App\Modules\Member\Http\Requests\MemberActionRequest;
 use App\Modules\Member\Http\Requests\UpdateMemberRequest;
 use App\Modules\Member\Http\Resources\MemberResource;
@@ -59,6 +61,19 @@ final class MemberController extends ApiController
         $this->members->withRoles(collect([$member]));
 
         return $this->ok(new MemberResource($member));
+    }
+
+    /**
+     * Add a mentor or student without an invitation: `name`, `phone`, `password`, `role`, `team_id?`. They sign in
+     * with that password and must choose their own first. A phone that already has an account fails on `phone`:
+     * send an invitation instead. Requires `members.manage`.
+     */
+    public function store(CreateMemberRequest $request, CreateMemberAction $action): JsonResponse
+    {
+        $member = $action->execute($this->organization($request), $this->actor($request), $request->toDto());
+        $this->members->withRoles(collect([$member]));
+
+        return $this->created(new MemberResource($member), __('api.members.created'));
     }
 
     /** Change role and/or team. Not allowed on yourself or the organization owner. Requires `members.manage`. */

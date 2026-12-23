@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
  *
  *  - room managers (admins) may enter every room;
  *  - public rooms: every active member of the organization;
- *  - private rooms: only people on the room's member list.
+ *  - private rooms: people on the room's member list, and those an admin let in for this visit.
  * Must be called inside the organization context (the user's permissions are per organization).
  */
 final class RoomAccess
@@ -38,9 +38,13 @@ final class RoomAccess
         }
 
         $private = $rooms->where('is_private', true)->pluck('id');
-        $listed = $private->isEmpty() ? collect() : DB::table('room_members')
+        $listed = $private->isEmpty() ? collect() : DB::table('room_members')->select('room_id')
             ->where('user_id', $user->id)
             ->whereIn('room_id', $private)
+            ->union(DB::table('room_entry_requests')->select('room_id')
+                ->where('user_id', $user->id)
+                ->whereIn('room_id', $private)
+                ->where('granted_until', '>', now()))
             ->pluck('room_id');
 
         return $rooms->filter(fn (Room $room) => ! $room->is_private || $listed->contains($room->id))->pluck('id')->values();

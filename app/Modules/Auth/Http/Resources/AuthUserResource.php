@@ -28,6 +28,7 @@ final class AuthUserResource extends JsonResource
             'email' => $this->email,
             'locale' => $this->locale,
             'is_super_admin' => $this->isSuperAdmin(),
+            'must_change_password' => $this->must_change_password,
             'phone_verified_at' => $this->phone_verified_at?->toIso8601String(),
             'last_login_at' => $this->last_login_at?->toIso8601String(),
             'memberships' => MembershipResource::collection(

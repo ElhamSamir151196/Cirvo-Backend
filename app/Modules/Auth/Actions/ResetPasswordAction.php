@@ -35,6 +35,7 @@ final class ResetPasswordAction
         DB::transaction(function () use ($user, $data): void {
             $user->forceFill([
                 'password' => $data->password,
+                'must_change_password' => false,
                 'phone_verified_at' => $user->phone_verified_at ?? now(),
             ])->save();
 

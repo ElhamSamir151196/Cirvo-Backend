@@ -36,6 +36,8 @@ final class MemberServiceProvider extends ModuleServiceProvider
             Limit::perMinute(10)->by('invite-accept-ip:'.$request->ip()),
             Limit::perHour(10)->by('invite-accept-token:'.$request->route('token')),
         ]);
+        // Enough to add a few classes one by one.
+        RateLimiter::for('member-create', fn (Request $request) => Limit::perHour(200)->by('member-create:'.$request->user()?->getAuthIdentifier()));
         RateLimiter::for('member-invites', fn (Request $request) => Limit::perHour(30)->by('member-invites:'.$request->user()?->getAuthIdentifier()));
 
         parent::boot();

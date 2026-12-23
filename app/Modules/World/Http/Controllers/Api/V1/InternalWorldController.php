@@ -4,6 +4,7 @@ namespace App\Modules\World\Http\Controllers\Api\V1;
 
 use App\Models\User;
 use App\Modules\AccessLink\Services\GuestAccess;
+use App\Modules\Admission\Models\RoomEntryRequest;
 use App\Modules\Attendance\Actions\RecordPresenceAction;
 use App\Modules\Attendance\Enums\EventSource;
 use App\Modules\Attendance\Enums\PresenceEventType;
@@ -80,6 +81,15 @@ final class InternalWorldController extends ApiController
                 $event['event_id'],
             ));
             $stored++;
+
+            // Still here: entry an admin allowed for this visit goes on.
+            if ($event['type'] !== PresenceEventType::Left->value) {
+                RoomEntryRequest::query()->withoutGlobalScopes()
+                    ->where('organization_id', $event['organization_id'])
+                    ->where('user_id', $user->id)
+                    ->where('granted_until', '>', now())
+                    ->update(['granted_until' => now()->addMinutes(RoomEntryRequest::GRANT_MINUTES)]);
+            }
         }
 
         return $this->ok(['stored' => $stored, 'ignored' => $ignored]);

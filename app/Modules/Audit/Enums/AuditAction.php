@@ -9,6 +9,7 @@ namespace App\Modules\Audit\Enums;
 enum AuditAction: string
 {
     case MemberInvited = 'member.invited';
+    case MemberCreated = 'member.created';
     case InvitationResent = 'invitation.resent';
     case InvitationRevoked = 'invitation.revoked';
     case InvitationAccepted = 'invitation.accepted';
@@ -36,6 +37,8 @@ enum AuditAction: string
     case LinkUsed = 'link.used';
     case GuestApproved = 'guest.approved';
     case GuestDenied = 'guest.denied';
+    case EntryApproved = 'entry.approved';
+    case EntryDenied = 'entry.denied';
     case ScheduleCreated = 'schedule.created';
     case ScheduleUpdated = 'schedule.updated';
     case ScheduleDeleted = 'schedule.deleted';

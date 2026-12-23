@@ -67,7 +67,7 @@ final class JoinAsGuestAction
                 'expires_at' => $link->expires_at !== null && $link->expires_at->lt($expiresAt) ? $link->expires_at : $expiresAt,
                 'ip_address' => $ipAddress,
             ]);
-            $guest->forceFill(['token_hash' => AccessLink::hashToken($secret)])->save();
+            $guest->forceFill(['token_hash' => AccessLink::hashToken($secret), 'last_seen_at' => now()])->save();
 
             $link->forceFill(['uses_count' => $link->uses_count + 1, 'last_used_at' => now()])->save();
 

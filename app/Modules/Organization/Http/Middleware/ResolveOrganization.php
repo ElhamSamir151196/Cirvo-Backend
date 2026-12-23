@@ -3,6 +3,7 @@
 namespace App\Modules\Organization\Http\Middleware;
 
 use App\Models\User;
+use App\Modules\Auth\Exceptions\PasswordChangeRequired;
 use App\Modules\Organization\Enums\MemberStatus;
 use App\Modules\Organization\Enums\OrganizationStatus;
 use App\Modules\Organization\Exceptions\OrganizationAccessDenied;
@@ -19,6 +20,7 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * - Header `X-Organization: {organization id or slug}` picks one of the user's organizations.
  * - Without the header, a user with exactly one active organization gets it automatically.
+ * - An account that still has the password an admin gave it gets 403 `password_change_required`.
  * - The user must be an ACTIVE member of an ACTIVE organization, otherwise 403.
  *
  * On success it sets TenantContext (tenant data scope) and Spatie's team id (roles/permissions),
@@ -35,6 +37,9 @@ final class ResolveOrganization
     {
         /** @var User $user */
         $user = $request->user();
+        if ($user->must_change_password) {
+            throw new PasswordChangeRequired;
+        }
         $requested = $request->header(self::HEADER);
 
         $query = OrganizationMember::query()

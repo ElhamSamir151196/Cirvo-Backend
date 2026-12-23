@@ -85,7 +85,7 @@ Useful URLs (local):
 
 ### 3. Postman collection
 
-`docs/postman/Cirvo.postman_collection.json` covers every endpoint (138 requests, one folder per module) and
+`docs/postman/Cirvo.postman_collection.json` covers every endpoint (147 requests, one folder per module) and
 `docs/postman/Cirvo.local.postman_environment.json` holds the local settings.
 
 1. Postman → **Import** both files, pick the **Cirvo local** environment and fill `super_password`,
@@ -237,6 +237,7 @@ Only filters and sort fields declared by each endpoint are applied; others are i
 | `POST /api/v1/auth/login` | — | Phone + password → Bearer token (one per device) |
 | `POST /api/v1/auth/password/forgot` | — | Sends a 4-digit SMS code; returns `resend_in` seconds |
 | `POST /api/v1/auth/password/reset` | — | Code + new password; signs out every device by default |
+| `PUT /api/v1/auth/password` | token | Your own password: `current_password`, `password`, `password_confirmation`. Signs out your other devices (`revoked`) and sends an SMS; 5 per minute |
 | `GET /api/v1/auth/me` | token | User + memberships (role & permissions per organization) |
 | `POST /api/v1/auth/logout` | token | Signs out this device |
 | `GET /api/v1/auth/sessions` | token | Signed-in devices (`is_current` marks this one) |
@@ -270,6 +271,7 @@ the API always stores and returns E.164.
 | `organization_rejected` | 403 | "{company}'s registration wasn't approved" |
 | `organization_suspended` | 403 | Company suspended by the platform |
 | `account_suspended` | 403 | User or membership suspended |
+| `password_change_required` | 403 | The account was made by an admin and still has the password they chose (`user.must_change_password`): show "choose your password" (`PUT /auth/password`). Every organization endpoint answers this until then |
 | `invalid_otp` | 422 | Code wrong, expired, already used or burned |
 | `too_many_requests` | 429 | Rate limit hit |
 
@@ -334,6 +336,7 @@ All endpoints below are tenant routes (`auth:sanctum` + `organization`) unless m
 | Method & path | Permission | What |
 |---|---|---|
 | `GET /api/v1/members` | members.view | Members table. Filters `filter[role]`, `filter[team]` (slug or `none`), `filter[status]`, `filter[search]` (name/phone); `sort=name\|-joined_at\|last_login_at`; `meta.counts` = header/tab counters |
+| `POST /api/v1/members` | members.manage | "Add member" without an invitation: `name`, `phone`, `country_code?`, `password`, `role` (`mentor` or `student`), `team_id?`. Active at once, no SMS; they choose their own password at the first sign-in. A phone that already has an account is refused (422): invite it instead. 200 per hour |
 | `GET /api/v1/members/{id}` | members.view | One member (`id` = membership id) |
 | `PATCH /api/v1/members/{id}` | members.manage | `role` and/or `team_id` (`null` removes the team) |
 | `POST /api/v1/members/{id}/suspend` · `/reactivate` | members.manage | Suspended members can't enter this organization; optional `reason` |
@@ -403,6 +406,23 @@ its workspace, so `/workspaces/{workspace}/rooms/{room}` of another company is a
 rooms are open to every active member; private rooms only to people on the room's list. The API returns
 the answer as `can_enter`, and the world server (Phase 8) gets the same list inside its signed token, so
 it is enforced on the server — not only by hiding a button.
+
+### Asking to enter a private room (`Admission` module)
+
+A member who isn't on a private room's list asks, and any admin lets them in, like the waiting room of a
+video call. A private or passwordless link to such a room only leads to its door: they still ask.
+
+| Method & path | Auth | What |
+|---|---|---|
+| `POST /api/v1/workspaces/{slug}/rooms/{room}/entry-requests` | office.enter | Ask; asking again returns the same waiting request. `409 entry_not_needed`: you may already enter |
+| `GET /api/v1/entry-requests/{id}` | your own | `status` = `pending`, `approved` or `denied`. Call it every few seconds while waiting: a request nobody checks for 2 minutes leaves the admins' list |
+| `DELETE /api/v1/entry-requests/{id}` | your own | Stop asking |
+| `GET /api/v1/entry-requests` | rooms.manage | Everyone waiting now: members (`kind: member`) and, with access_links.manage, guests of links (`kind: guest`, answered with `/access-links/{link_id}/guests/{id}/approve` or `/deny`) |
+| `POST /api/v1/entry-requests/{id}/approve` · `/deny` | rooms.manage | Let in for this visit, or with `always: true` add them to the room's list. `409 entry_already_decided`: another admin was first |
+
+"This visit" lasts while they are in the office and for 15 minutes after they leave it. Taking someone off the
+room's list also ends it. After `approved` the app gets a fresh world ticket and sends it on the open
+connection (`access`, see the World README). Answers are in the audit log (`entry.approved`, `entry.denied`).
 
 ### Access links (SRS §4.3–4.4)
 
@@ -647,7 +667,7 @@ furniture and a `spawn` tile, plus a `version` that changes whenever any of it c
   `spawn` marks the arrival point, and rooms appear where their `area` is set.
 
 **Who may enter.** `RoomAccess` (Phase 3) answers once per member: admins every room, everyone the
-public rooms, private rooms only their listed members. The apps get it as `can_enter`; the world server
+public rooms, private rooms only their listed members and people an admin just let in. The apps get it as `can_enter`; the world server
 gets the same list **inside the signed ticket**, and refuses any step into another room.
 
 **Tickets.** `POST /workspaces/{slug}/world/ticket` returns `{ ticket, expires_at, url }`. The ticket is
